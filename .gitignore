@@ -1,0 +1,7 @@
+build/
+renders/
+.vs/
+.vscode/
+.idea/
+*.user
+.DS_Store

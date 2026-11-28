@@ -1,0 +1,84 @@
+#pragma once
+#include <juce_audio_processors/juce_audio_processors.h>
+#include "Voice.h"
+#include "DimensionalFX.h"
+
+class OmniProcessor : public juce::AudioProcessor
+{
+public:
+    OmniProcessor();
+    ~OmniProcessor() override = default;
+
+    void prepareToPlay (double sampleRate, int samplesPerBlock) override;
+    void releaseResources() override {}
+    bool isBusesLayoutSupported (const BusesLayout&) const override;
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
+
+    const juce::String getName() const override { return "OMNISYNTH 9000 X"; }
+    bool acceptsMidi()  const override { return true; }
+    bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
+    double getTailLengthSeconds() const override { return 8.0; }
+
+    int getNumPrograms() override;
+    int getCurrentProgram() override { return currentProgram; }
+    void setCurrentProgram (int index) override;
+    const juce::String getProgramName (int index) override;
+    void changeProgramName (int, const juce::String&) override {}
+
+    void getStateInformation (juce::MemoryBlock&) override;
+    void setStateInformation (const void*, int) override;
+
+    /** Message thread only. Lets a cat program the synth. */
+    juce::String runCatAI();
+
+    /** 0..1, how well Jupiter currently lines up with Earth and Sun. */
+    static double jupiterAlignment (juce::Time when = juce::Time::getCurrentTime());
+
+    static constexpr int numVoices = 16;   // the honest number
+    static constexpr int scopeSize = 4096;
+
+    juce::AudioProcessorValueTreeState apvts;
+
+    // --- read by the editor ----------------------------------------------------
+    std::array<float, scopeSize> scope {};
+    std::atomic<int>    scopeWrite { 0 };
+    std::atomic<int>    activeVoices { 0 };
+    std::atomic<double> lfoPhaseAView { 0.0 }, lfoPhaseBView { 0.0 };
+    std::atomic<int>    presetChangeCount { 0 };
+    juce::String        statusText { "BIG BANG (Init)" };   // message thread only
+    bool                catPatch = false;                    // true after CAT AI, until a preset loads
+
+private:
+    static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
+    void gatherShared();
+    float p (const char* id) const { return values.at (id)->load(); }
+
+    std::map<juce::String, std::atomic<float>*> values;
+    std::array<std::array<std::atomic<float>*, matrix::numTargets>, matrix::numSources> mxValues {};
+
+    juce::Synthesiser synth;
+    SharedState shared;
+    DimensionalFX fx;
+    FxSettings fxSettings;
+
+    double sr = 48000.0;
+    double lfoPhaseA = 0.0, lfoPhaseB = 0.0;
+    float  modWheel = 0.0f;
+
+    // LSD drift
+    juce::Random lsdRng { 1966 };
+    float lsdCut = 0.0f, lsdCutTarget = 0.0f, lsdShift = 0.0f, lsdShiftTarget = 0.0f;
+    int   lsdCounter = 0;
+
+    juce::LinearSmoothedValue<float> gain;
+    float dcXL = 0, dcYL = 0, dcXR = 0, dcYR = 0;
+
+    juce::Random catRng;
+    int currentProgram = 0;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OmniProcessor)
+};
