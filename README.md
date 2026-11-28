@@ -4,6 +4,7 @@
 
 <h1 align="center">OMNISYNTH 9000 X</h1>
 <p align="center"><b>The world's first AI-powered quantum-granular astro-synthesizer.</b><br>
+<b>v1.0.0</b> · 77 presets by trockenmoos · <a href="CHANGELOG.md">changelog</a><br>
 <i>Not a Synth. A Lifestyle.</i> 🛸🐈‍⬛</p>
 
 <p align="center">
@@ -70,18 +71,33 @@ Behind the marketing department there is a real, working, playable synthesizer. 
 | **Psycho-Panner** | Tempo-synced auto-pan that changes its mind about the rate every bar. |
 | **Reality Shifter** | Frequency shifter (Hilbert transform): left goes up, right goes down. |
 | **DIMENSION** | Wet amount of all of the above. |
+| **FLT ENV** | Envelope onto the filter cutoff, up to 4 octaves up or down. |
+| **WARP** | Glide: each note slides in from the previous one. |
+| **SYNC** | Follows the host tempo and, while playing, the host's beat position. Without a host, the BPM knob rules. |
 | **BUILT-IN LSD MODE** | **L**ow-frequency **S**tochastic **D**rift: every voice wobbles in pitch on its own clock, the filter and the Reality Shifter drift randomly, the effects get wetter and the user interface cycles through every colour there is. |
 | **CAT AI** | A cat walks across the panel and programs a random (but safe) patch. The cat tells you what it was thinking. |
+| **BAD CAT! (undo)** | Puts things back the way they were before the cat. Remembers 32 cats. |
 | **96.000 POLYPHONY!!! (maybe)** | Jupiter's current alignment × 96,000. See disclosure. |
 
 **Mod wheel** adds vibrato, **pitch bend** is ±2 semitones. There is a soft ceiling on the output, for the neighbours' sake.
 
-## Presets
+## Presets — 77 of them, by trockenmoos
 
-The eight buttons along the top load one preset each: **COSMIC, GRAVITY, AI DREAMS, BASSHOLE, NOISE, QUANTUM, RAVE, PRISM**.
-The **OTHER DIMENSION** menu has the rest: *BIG BANG (Init), Toaster Mode, Neighbour Destroyer, Jupiter Aligned, Raccoon Meditation, Moo More Sound, Built-in LSD Mode, Works With Coffee.*
+Each button on the top row opens its category; **< >** in the display step through the whole library. Presets are loudness-matched, and loading one leaves your Volume and Host Sync alone.
 
-All presets are also exposed to the host as programs.
+| Category | Presets |
+|---|---|
+| **COSMIC** | Andromeda Drift · Nebula Choir · Event Horizon Pad · Solar Wind · Orbit Lullaby · Pulsar Bells · Dark Matter Hum · Kuiper Belt |
+| **GRAVITY** | Gravity Well · Neutron Star · Sub Orbit · Acid Comet · Tidal Lock · Heavy Element · Roche Limit · Escape Velocity |
+| **AI DREAMS** | Deep Dream · Neural Garden · Latent Space · Hallucination · Prompt Engineer · Token Rain · Training Loss · Overfitted |
+| **BASSHOLE** | Basshole · Reese Event · Wobble Singularity · Spaghettification · Low Earth Orbit · Dubstep Of Doom · Wormhole Growl · Mass Extinction |
+| **NOISE** | Static Universe · Cosmic Background · Geiger Counter · Radio Telescope · Broken Satellite · Sandstorm On Mars · White Hole · Fax From Saturn |
+| **QUANTUM** | Superposition · Schroedinger's Pad · Entangled Pluck · Tunnel Effect · Heisenberg Lead · Planck Rain · Many Worlds · Spooky Action |
+| **RAVE** | Hyperdrive Supersaw · Hoover Nebula · Laser Cat Stab · Acid Supernova · Warehouse 9000 · Trance Gate To Mars · Rave Raccoon · Big Room Black Hole |
+| **PRISM** | Prism Of Light · Liquid Light Show · Organ In Orbit · Slide Guitar To Venus · Synth Cathedral · Tape Machine Ghost · Lunar Lead · Kaleidoscope |
+| **OTHER DIMENSION** | BIG BANG (Init) · Toaster Mode · Neighbour Destroyer · Jupiter Aligned · Raccoon Meditation · Moo More Sound · Built-in LSD Mode · Works With Coffee · Bad Kitty · 47 Existential Crises · 100% Gluten Free · Mind Control (v2 Preview) · Foehn Over Dachstein |
+
+All presets are also exposed to the host as programs. They live in [`Source/Presets.cpp`](Source/Presets.cpp) as one readable line each, so adding your own is easy; the render test checks every line.
 
 ## Download
 
@@ -107,7 +123,7 @@ JUCE 8.0.4 is fetched automatically. On Linux, install the usual JUCE dependenci
 
 ### Tests
 
-The offline render test plays every preset and 25 Cat AI patches headlessly and checks that sound comes out, that it stops when the key is released, that nothing clips or produces NaNs, and that it runs faster than real time. It writes a WAV per preset.
+The offline render test checks the preset table, plays all 77 presets and 25 Cat AI patches headlessly, tests the Cat undo, and checks that sound comes out, that it stops when the key is released, that nothing clips or produces NaNs, and that it runs faster than real time. It writes a WAV per preset.
 
 ```bash
 cmake -B build -DCMAKE_BUILD_TYPE=Release -DOMNI_BUILD_TESTS=ON
@@ -121,8 +137,8 @@ Expected last line: `THE UNIVERSE SURVIVED (0 failures)`.
 ## Features from the banner, honestly assessed
 
 - ✅ Ultra-Realistic Quantum Analog Modeling — band-limited oscillators with per-voice drift
-- ✅ AI-Powered Dream Presets — 16 of them, plus a cat
-- ✅ 1000+ Factory Sounds (or more!) — 16, but Cat AI makes infinitely many
+- ✅ AI-Powered Dream Presets — a whole category of them, plus a cat
+- ✅ 1000+ Factory Sounds (or more!) — 77, but Cat AI makes infinitely many
 - ✅ Built-in LSD Mode — see above
 - ✅ Works with Coffee — there is a preset called that
 - ✅ 100% Gluten Free — verified

@@ -32,6 +32,8 @@ namespace ids
     inline constexpr const char* decay       = "decay";
     inline constexpr const char* sustain     = "sustain";
     inline constexpr const char* release     = "release";
+    inline constexpr const char* filterEnv   = "filterEnv";   // envelope -> cutoff, bipolar
+    inline constexpr const char* glide       = "glide";       // WARP: portamento
 
     // Dimensional FX
     inline constexpr const char* fxTime      = "fxTime";      // Time Travel Delay (reverse delay)
@@ -45,6 +47,7 @@ namespace ids
 
     inline constexpr const char* lsd         = "lsd";         // LSD MODE: Low-frequency Stochastic Drift
     inline constexpr const char* volume      = "volume";
+    inline constexpr const char* sync        = "sync";        // follow host tempo and beat position
 }
 
 /** The mod matrix: 4 sources x 6 targets, each cell on or off. */

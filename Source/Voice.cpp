@@ -29,7 +29,7 @@ namespace
     inline void wrap (double& p) noexcept { if (p >= 1.0) p -= std::floor (p); }
 }
 
-OmniVoice::OmniVoice (const SharedState& s) : shared (s)
+OmniVoice::OmniVoice (const SharedState& s, double& lastHz) : shared (s), lastNoteHz (lastHz)
 {
     rng.setSeedRandomly();
 }
@@ -47,6 +47,12 @@ void OmniVoice::setCurrentPlaybackSampleRate (double newRate)
 void OmniVoice::startNote (int midiNote, float vel, juce::SynthesiserSound*, int pitchWheel)
 {
     baseHz   = juce::MidiMessage::getMidiNoteInHertz (midiNote);
+
+    // WARP: start from wherever the previous note was and slide home.
+    glideSemis = (shared.glide > 0.001f && lastNoteHz > 0.0)
+                   ? (float) (12.0 * std::log2 (lastNoteHz / baseHz)) : 0.0f;
+    lastNoteHz = baseHz;
+    lastEnv = 0.0f;
     velocity = vel;
     pitchWheelMoved (pitchWheel);
 
@@ -111,8 +117,8 @@ void OmniVoice::updateControl (int i) noexcept
         chaosCounter = 0;
         chaosTarget = rng.nextFloat() * 2.0f - 1.0f;
     }
-    const float glide = 1.0f - std::exp (-(float) controlRate / ((float) interval * 0.4f));
-    chaosValue += (chaosTarget - chaosValue) * glide;
+    const float chaosGlide = 1.0f - std::exp (-(float) controlRate / ((float) interval * 0.4f));
+    chaosValue += (chaosTarget - chaosValue) * chaosGlide;
 
     // Modulation sources
     const double pa = s.lfoPhaseA + (double) i * s.lfoIncA;
@@ -150,7 +156,14 @@ void OmniVoice::updateControl (int i) noexcept
     ctlMojo  = juce::jlimit (0.0f, 1.0f, s.mojo + mod[matrix::mojo] * 0.35f);
     ctlPan   = juce::jlimit (-1.0f, 1.0f, mod[matrix::pan] * 0.7f);
 
-    const float pitchSemis = bendSemis
+    if (glideSemis != 0.0f)
+    {
+        const float tau = 0.015f + s.glide * s.glide * 0.8f;
+        glideSemis *= std::exp (-ctlSeconds / tau);
+        if (std::abs (glideSemis) < 0.001f) glideSemis = 0.0f;
+    }
+
+    const float pitchSemis = bendSemis + glideSemis
                            + chaosValue * s.chaos * 0.8f
                            + mod[matrix::pitch] * 0.5f
                            + lfoA * s.modWheel * 0.4f
@@ -182,7 +195,8 @@ void OmniVoice::updateControl (int i) noexcept
     foamR = 0.9995f - ctlMorph * 0.012f;
 
     // Filter: cutoff moved by envelope, BRAINWAVE (LFO A), chaos, matrix
-    const float cutOct = lfoA * s.brainwave * 3.0f
+    const float cutOct = lastEnv * s.filterEnv * 4.0f
+                       + lfoA * s.brainwave * 3.0f
                        + chaosValue * s.chaos * 1.8f
                        + mod[matrix::cutoff] * 2.0f
                        + (s.lsd ? s.lsdCutoffOct : 0.0f);
@@ -322,7 +336,8 @@ void OmniVoice::renderNextBlock (juce::AudioBuffer<float>& out, int startSample,
             sl = filterL.process (sl);
             sr = filterR.process (sr);
 
-            const float a = env.getNextSample() * veloGain * 0.22f;
+            lastEnv = env.getNextSample();
+            const float a = lastEnv * veloGain * 0.22f;
             const int idx = startSample + done + n;
             L[idx] += std::tanh (sl) * a;
             if (R != nullptr) R[idx] += std::tanh (sr) * a;

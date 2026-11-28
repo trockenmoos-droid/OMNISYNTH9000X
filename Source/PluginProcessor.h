@@ -35,6 +35,13 @@ public:
     /** Message thread only. Lets a cat program the synth. */
     juce::String runCatAI();
 
+    /** BAD CAT! Undoes the most recent CAT AI patch. */
+    void badCat();
+    bool canUndoCat() const { return ! catHistory.empty(); }
+
+    /** Current editor zoom, remembered with the session. */
+    double editorScale = 1.0;
+
     /** 0..1, how well Jupiter currently lines up with Earth and Sun. */
     static double jupiterAlignment (juce::Time when = juce::Time::getCurrentTime());
 
@@ -49,6 +56,8 @@ public:
     std::atomic<int>    activeVoices { 0 };
     std::atomic<double> lfoPhaseAView { 0.0 }, lfoPhaseBView { 0.0 };
     std::atomic<int>    presetChangeCount { 0 };
+    std::atomic<float>  effectiveBpm { 128.0f };
+    std::atomic<bool>   followingHost { false };
     juce::String        statusText { "BIG BANG (Init)" };   // message thread only
     bool                catPatch = false;                    // true after CAT AI, until a preset loads
 
@@ -78,6 +87,9 @@ private:
     float dcXL = 0, dcYL = 0, dcXR = 0, dcYR = 0;
 
     juce::Random catRng;
+    struct CatUndo { juce::ValueTree state; int program; juce::String status; bool wasCat; };
+    std::vector<CatUndo> catHistory;
+    double lastNoteHz = 0.0;
     int currentProgram = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OmniProcessor)

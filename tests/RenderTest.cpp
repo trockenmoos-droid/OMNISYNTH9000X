@@ -81,7 +81,7 @@ static int snapshot (const juce::File& png, int program, bool cat)
     OmniProcessor p;
     p.prepareToPlay (sr, block);
     p.setCurrentProgram (program);
-    if (cat) { juce::Random r (31337); p.statusText = presets::catAI (p.apvts, r); }
+    if (cat) p.runCatAI();
 
     std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor());
     auto* editor = dynamic_cast<OmniEditor*> (ed.get());
@@ -125,7 +125,10 @@ int main (int argc, char** argv)
     };
 
     std::printf ("Jupiter alignment today: %.0f%%\n\n", OmniProcessor::jupiterAlignment() * 100.0);
-    std::printf ("%-22s %8s %9s %9s %8s\n", "preset", "peak", "rms(on)", "rms(end)", "x realtime");
+    for (const auto& e : presets::parseErrors())
+        check (false, "preset table: " + e);
+    std::printf ("%d presets by trockenmoos\n\n", (int) presets::all().size());
+    std::printf ("%-16s %-26s %7s %8s %9s %7s\n", "category", "preset", "peak", "rms(on)", "rms(end)", "x rt");
 
     const auto& list = presets::all();
     for (int i = 0; i < (int) list.size(); ++i)
@@ -136,15 +139,18 @@ int main (int argc, char** argv)
 
         juce::AudioBuffer<float> out;
         const auto r = render (p, out, 2.5, 9.0);
-        std::printf ("%-22s %8.3f %9.4f %9.5f %8.1f\n", list[(size_t) i].name, r.peak, r.rmsHeld, r.rmsTail, r.rtFactor);
+        const auto& name = list[(size_t) i].name;
+        std::printf ("%-16s %-26s %7.3f %8.4f %9.5f %7.1f\n", list[(size_t) i].category.toRawUTF8(), name.toRawUTF8(),
+                     r.peak, r.rmsHeld, r.rmsTail, r.rtFactor);
 
-        check (r.finite, juce::String (list[(size_t) i].name) + ": non-finite output");
-        check (r.peak < 1.0f, juce::String (list[(size_t) i].name) + ": clipping");
-        check (r.peak > 0.05f, juce::String (list[(size_t) i].name) + ": silent");
-        check (r.rmsTail < 0.01f, juce::String (list[(size_t) i].name) + ": does not decay");
-        check (r.rtFactor > 4.0, juce::String (list[(size_t) i].name) + ": too slow");
+        check (r.finite, name + ": non-finite output");
+        check (r.peak < 1.0f, name + ": clipping");
+        check (r.peak > 0.05f, name + ": silent");
+        check (r.rmsTail < 0.01f, name + ": does not decay");
+        check (r.rtFactor > 4.0, name + ": too slow");
 
-        writeWav (outDir.getChildFile (juce::File::createLegalFileName (list[(size_t) i].name) + ".wav"), out);
+        writeWav (outDir.getChildFile (juce::String (i + 1).paddedLeft ('0', 2) + " "
+                                       + juce::File::createLegalFileName (name) + ".wav"), out);
     }
 
     const int numCats = argc > 2 ? juce::String (argv[2]).getIntValue() : 25;
@@ -183,6 +189,20 @@ int main (int argc, char** argv)
         check (b.getCurrentProgram() == 3, "state: program index not restored");
         check (std::abs (a.apvts.getRawParameterValue (ids::morph)->load()
                          - b.apvts.getRawParameterValue (ids::morph)->load()) < 1e-6f, "state: values differ");
+    }
+
+    // BAD CAT undo
+    {
+        OmniProcessor a;
+        a.setCurrentProgram (7);
+        const float before = a.apvts.getRawParameterValue (ids::frequency)->load();
+        a.runCatAI();
+        a.runCatAI();
+        a.badCat();
+        a.badCat();
+        check (a.getCurrentProgram() == 7 && ! a.catPatch, "bad cat: program not restored");
+        check (std::abs (a.apvts.getRawParameterValue (ids::frequency)->load() - before) < 1e-3f, "bad cat: values not restored");
+        check (! a.canUndoCat(), "bad cat: history not empty");
     }
 
     std::printf ("\n%s (%d failure%s)\n", failures == 0 ? "THE UNIVERSE SURVIVED" : "REALITY BROKE",

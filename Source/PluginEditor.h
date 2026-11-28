@@ -13,11 +13,15 @@ public:
     float wobble = 0.0f;
 };
 
-class OmniEditor : public juce::AudioProcessorEditor, private juce::Timer
+/** The whole instrument panel, drawn at a fixed 1080 x 680 and scaled by
+    the editor around it. */
+class OmniPanel : public juce::Component, private juce::Timer
 {
 public:
-    explicit OmniEditor (OmniProcessor&);
-    ~OmniEditor() override;
+    static constexpr int panelW = 1080, panelH = 680;
+
+    explicit OmniPanel (OmniProcessor&);
+    ~OmniPanel() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -29,11 +33,14 @@ private:
     void timerCallback() override;
     void updateSpectrum();
     void refreshPresetButtons();
+    void showCategoryMenu (int categoryIndex);
+    void stepPreset (int delta);
 
     void drawPanel (juce::Graphics&, juce::Rectangle<int>, const juce::String& title) const;
     void drawHeader (juce::Graphics&) const;
     void drawAtom (juce::Graphics&, juce::Rectangle<float>) const;
     void drawMountains (juce::Graphics&, juce::Rectangle<float>) const;
+    void drawPresetStrip (juce::Graphics&, juce::Rectangle<float>) const;
     void drawPolyphony (juce::Graphics&, juce::Rectangle<float>) const;
     void drawSwirl (juce::Graphics&, juce::Rectangle<float>) const;
     void drawLfos (juce::Graphics&, juce::Rectangle<float>) const;
@@ -58,28 +65,28 @@ private:
 
     OmniProcessor& proc;
     NeonLookAndFeel lnf;
-    juce::TooltipWindow tooltips { this, 600 };
 
     std::vector<std::unique_ptr<Knob>> knobs;
     std::vector<std::unique_ptr<Toggle>> toggles;
 
     std::array<Knob*, 10> bigKnobs {};
-    std::array<Knob*, 4>  envKnobs {};
+    std::array<Knob*, 6>  envKnobs {};
     Knob *quantumKnob = nullptr, *morphKnob = nullptr, *dimensionKnob = nullptr, *volumeKnob = nullptr;
-    Toggle *infinityToggle = nullptr, *morphToggle = nullptr, *lsdToggle = nullptr;
+    Toggle *infinityToggle = nullptr, *morphToggle = nullptr, *lsdToggle = nullptr, *syncToggle = nullptr;
     std::array<Toggle*, 7> fxToggles {};
     std::array<std::array<Toggle*, matrix::numTargets>, matrix::numSources> cells {};
 
     juce::ComboBox generatorBox;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> generatorAttachment;
 
-    juce::OwnedArray<juce::TextButton> presetButtons;
-    juce::ComboBox otherDimension;
+    juce::OwnedArray<juce::TextButton> categoryButtons;
+    juce::TextButton prevButton { "<" }, nextButton { ">" }, badCatButton { "BAD CAT! (undo)" };
     CatAIButton catButton;
 
     // Layout rectangles for the painted parts
     juce::Rectangle<int> quantumPanel, morphPanel, displayRect, knobRow, dimPanel, fxPanel,
                          lfoPanel, genPanel, envPanel, matrixPanel, spectPanel;
+    juce::Rectangle<float> mountainsRect, stripRect;
 
     // Spectrum analysis
     static constexpr int fftOrder = 11, fftSize = 1 << fftOrder, numBands = 96, historyRows = 26;
@@ -92,6 +99,22 @@ private:
 
     double animTime = 0.0;
     int lastPresetCount = -1;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OmniPanel)
+};
+
+/** The plugin window: hosts the panel and scales it when you drag the corner. */
+class OmniEditor : public juce::AudioProcessorEditor
+{
+public:
+    explicit OmniEditor (OmniProcessor&);
+    void resized() override;
+    void advanceFrame() { panel.advanceFrame(); }
+
+private:
+    OmniProcessor& proc;
+    OmniPanel panel;
+    juce::TooltipWindow tooltips { this, 600 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OmniEditor)
 };

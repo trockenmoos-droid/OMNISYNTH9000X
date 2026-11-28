@@ -74,7 +74,7 @@ void CatAIButton::paintButton (Graphics& g, bool highlighted, bool down)
 }
 
 //==============================================================================
-OmniEditor::Knob& OmniEditor::addKnob (const char* paramId, const String& caption, const String& tip)
+OmniPanel::Knob& OmniPanel::addKnob (const char* paramId, const String& caption, const String& tip)
 {
     auto k = std::make_unique<Knob>();
     k->caption = caption;
@@ -86,7 +86,7 @@ OmniEditor::Knob& OmniEditor::addKnob (const char* paramId, const String& captio
     return *knobs.back();
 }
 
-OmniEditor::Toggle& OmniEditor::addToggle (const String& paramId, const String& text)
+OmniPanel::Toggle& OmniPanel::addToggle (const String& paramId, const String& text)
 {
     auto t = std::make_unique<Toggle>();
     t->button.setButtonText (text);
@@ -96,8 +96,8 @@ OmniEditor::Toggle& OmniEditor::addToggle (const String& paramId, const String& 
     return *toggles.back();
 }
 
-OmniEditor::OmniEditor (OmniProcessor& p)
-    : AudioProcessorEditor (p), proc (p)
+OmniPanel::OmniPanel (OmniProcessor& p)
+    : proc (p)
 {
     setLookAndFeel (&lnf);
 
@@ -118,10 +118,13 @@ OmniEditor::OmniEditor (OmniProcessor& p)
     for (size_t i = 0; i < std::size (row); ++i)
         bigKnobs[i] = &addKnob (row[i].id, row[i].cap, row[i].tip);
 
-    envKnobs[0] = &addKnob (ids::attack,  "ATTACK",  "Envelope attack");
-    envKnobs[1] = &addKnob (ids::decay,   "DECAY",   "Envelope decay");
-    envKnobs[2] = &addKnob (ids::sustain, "SUSTAIN", "Envelope sustain level");
-    envKnobs[3] = &addKnob (ids::release, "RELEASE", "Envelope release");
+    envKnobs[0] = &addKnob (ids::attack,  "ATK", "Envelope attack");
+    envKnobs[1] = &addKnob (ids::decay,   "DEC", "Envelope decay");
+    envKnobs[2] = &addKnob (ids::sustain, "SUS", "Envelope sustain level");
+    envKnobs[3] = &addKnob (ids::release, "REL", "Envelope release");
+    envKnobs[4] = &addKnob (ids::filterEnv, "FLT ENV", "Envelope onto the filter cutoff, up to 4 octaves either way");
+    envKnobs[5] = &addKnob (ids::glide,     "WARP",       "Glide: notes slide in from the previous one");
+    envKnobs[4]->slider.setDoubleClickReturnValue (true, 0.0);
 
     quantumKnob   = &addKnob (ids::quantum,   "AMOUNT",    "Random detune and phase for each new note");
     morphKnob     = &addKnob (ids::morph,     "MORPH",     "Wave shape. Analog Morph: sine > triangle > saw > square");
@@ -131,7 +134,9 @@ OmniEditor::OmniEditor (OmniProcessor& p)
     infinityToggle = &addToggle (ids::infinity,  "INFINITY");
     morphToggle    = &addToggle (ids::morphAuto, "ON");
     lsdToggle      = &addToggle (ids::lsd,       "BUILT-IN LSD MODE");
-    for (auto* t : { infinityToggle, morphToggle, lsdToggle })
+    syncToggle     = &addToggle (ids::sync,      "SYNC");
+    syncToggle->button.setTooltip ("Follow the host tempo and beat position (the BPM knob is used when the host has none)");
+    for (auto* t : { infinityToggle, morphToggle, lsdToggle, syncToggle })
         t->button.getProperties().set ("pill", true);
     infinityToggle->button.setTooltip ("Keeps re-randomising the detune while notes play");
     morphToggle->button.setTooltip ("The AI (a slow sine wave) morphs the wave shape for you");
@@ -153,27 +158,23 @@ OmniEditor::OmniEditor (OmniProcessor& p)
     addAndMakeVisible (generatorBox);
     generatorAttachment = std::make_unique<AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, ids::generator, generatorBox);
 
-    const auto& list = presets::all();
-    otherDimension.setTextWhenNothingSelected ("OTHER DIMENSION");
-    for (int i = 0; i < (int) list.size(); ++i)
+    for (int c = 0; c < presets::categories.size(); ++c)
     {
-        if (i > 0 && ! list[(size_t) i].otherDimension)
-        {
-            auto* b = presetButtons.add (new TextButton (list[(size_t) i].name));
-            b->onClick = [this, i] { proc.setCurrentProgram (i); };
-            addAndMakeVisible (b);
-        }
-        else
-        {
-            otherDimension.addItem (list[(size_t) i].name, i + 1);
-        }
+        auto* b = categoryButtons.add (new TextButton (presets::categories[c]));
+        b->setTooltip (String ((int) presets::inCategory (presets::categories[c]).size()) + " presets by trockenmoos");
+        b->onClick = [this, c] { showCategoryMenu (c); };
+        addAndMakeVisible (b);
     }
-    otherDimension.onChange = [this]
-    {
-        if (const int id = otherDimension.getSelectedId(); id > 0 && id - 1 != proc.getCurrentProgram())
-            proc.setCurrentProgram (id - 1);
-    };
-    addAndMakeVisible (otherDimension);
+
+    prevButton.setTooltip ("Previous preset");
+    nextButton.setTooltip ("Next preset");
+    prevButton.onClick = [this] { stepPreset (-1); };
+    nextButton.onClick = [this] { stepPreset (+1); };
+    badCatButton.setTooltip ("Undo what the cat did");
+    badCatButton.onClick = [this] { proc.badCat(); };
+    addAndMakeVisible (prevButton);
+    addAndMakeVisible (nextButton);
+    addChildComponent (badCatButton);
 
     catButton.setTooltip ("A cat walks across the panel and programs a new sound");
     catButton.onClick = [this] { proc.runCatAI(); };
@@ -184,7 +185,7 @@ OmniEditor::OmniEditor (OmniProcessor& p)
     startTimerHz (30);
 }
 
-OmniEditor::~OmniEditor()
+OmniPanel::~OmniPanel()
 {
     stopTimer();
     neon::hueShift = 0.0f;
@@ -192,19 +193,15 @@ OmniEditor::~OmniEditor()
 }
 
 //==============================================================================
-void OmniEditor::resized()
+void OmniPanel::resized()
 {
     catButton.setBounds (884, 4, 184, 80);
     lsdToggle->button.setBounds (648, 50, 214, 28);
 
-    // Preset row
-    int x = 16;
-    for (auto* b : presetButtons)
-    {
-        b->setBounds (x, 90, 94, 26);
-        x += 100;
-    }
-    otherDimension.setBounds (x + 2, 90, 1064 - x - 2, 26);
+    // Category row
+    // Eight equal buttons, and a wider one for the other dimension.
+    for (int i = 0; i < categoryButtons.size(); ++i)
+        categoryButtons[i]->setBounds (16 + i * 110, 90, i < 8 ? 104 : 1064 - (16 + 8 * 110), 26);
 
     quantumPanel = { 16, 124, 160, 210 };
     morphPanel   = { 16, 342, 160, 102 };
@@ -212,11 +209,21 @@ void OmniEditor::resized()
     knobRow      = { 186, 344, 670, 100 };
     dimPanel     = { 866, 124, 198, 120 };
     fxPanel      = { 866, 252, 198, 192 };
-    lfoPanel     = { 16, 452, 200, 160 };
-    genPanel     = { 224, 452, 180, 160 };
-    envPanel     = { 412, 452, 200, 160 };
-    matrixPanel  = { 620, 452, 236, 160 };
+    lfoPanel     = { 16, 452, 164, 160 };
+    genPanel     = { 188, 452, 168, 160 };
+    envPanel     = { 364, 452, 250, 160 };
+    matrixPanel  = { 622, 452, 234, 160 };
     spectPanel   = { 866, 452, 198, 160 };
+
+    auto disp = displayRect.toFloat().reduced (6.0f);
+    disp.removeFromRight (176.0f);
+    stripRect = disp.removeFromBottom (26.0f);
+    mountainsRect = disp.withTrimmedBottom (2.0f);
+
+    const auto strip = stripRect.toNearestInt();
+    prevButton.setBounds (strip.getX() + 2, strip.getY() + 2, 24, 22);
+    nextButton.setBounds (strip.getX() + 28, strip.getY() + 2, 24, 22);
+    badCatButton.setBounds (strip.getRight() - 126, strip.getY() + 2, 124, 22);
 
     quantumKnob->slider.setBounds (quantumPanel.getX() + 6, quantumPanel.getY() + 140, 52, 52);
     infinityToggle->button.setBounds (quantumPanel.getX() + 62, quantumPanel.getY() + 152, 92, 28);
@@ -232,11 +239,13 @@ void OmniEditor::resized()
     for (size_t i = 0; i < fxToggles.size(); ++i)
         fxToggles[i]->button.setBounds (fxPanel.getX() + 8, fxPanel.getY() + 8 + (int) i * 25, fxPanel.getWidth() - 14, 25);
 
+    syncToggle->button.setBounds (lfoPanel.getRight() - 72, lfoPanel.getY() + 5, 66, 22);
+
     generatorBox.setBounds (genPanel.getX() + 8, genPanel.getBottom() - 34, genPanel.getWidth() - 16, 26);
 
-    const int ew = (envPanel.getWidth() - 12) / 4;
-    for (int i = 0; i < 4; ++i)
-        envKnobs[(size_t) i]->slider.setBounds (envPanel.getX() + 6 + i * ew + (ew - 42) / 2, envPanel.getY() + 84, 42, 42);
+    const int ew = (envPanel.getWidth() - 12) / 6;
+    for (int i = 0; i < 6; ++i)
+        envKnobs[(size_t) i]->slider.setBounds (envPanel.getX() + 6 + i * ew + (ew - 38) / 2, envPanel.getY() + 88, 38, 38);
 
     for (int s = 0; s < matrix::numSources; ++s)
         for (int t = 0; t < matrix::numTargets; ++t)
@@ -247,7 +256,7 @@ void OmniEditor::resized()
 }
 
 //==============================================================================
-void OmniEditor::timerCallback()
+void OmniPanel::timerCallback()
 {
     animTime += 1.0 / 30.0;
     catButton.wobble = (float) animTime * 3.0f;
@@ -277,21 +286,45 @@ void OmniEditor::timerCallback()
     catButton.repaint();
 }
 
-void OmniEditor::refreshPresetButtons()
+void OmniPanel::refreshPresetButtons()
 {
-    const int cur = proc.catPatch ? -1 : proc.getCurrentProgram();
+    const int cur = proc.getCurrentProgram();
     const auto& list = presets::all();
-    int b = 0;
-    for (int i = 1; i < (int) list.size(); ++i)
-        if (! list[(size_t) i].otherDimension)
-            presetButtons[b++]->setToggleState (i == cur, dontSendNotification);
+    const auto curCat = (! proc.catPatch && juce::isPositiveAndBelow (cur, (int) list.size()))
+                          ? list[(size_t) cur].category : String();
 
-    const bool inDropDown = cur == 0 || (cur > 0 && list[(size_t) cur].otherDimension);
-    otherDimension.setSelectedId (inDropDown ? cur + 1 : 0, dontSendNotification);
+    for (int i = 0; i < categoryButtons.size(); ++i)
+        categoryButtons[i]->setToggleState (presets::categories[i] == curCat, dontSendNotification);
+
+    badCatButton.setVisible (proc.canUndoCat());
     repaint();
 }
 
-void OmniEditor::updateSpectrum()
+void OmniPanel::showCategoryMenu (int c)
+{
+    const auto& list = presets::all();
+    const int cur = proc.catPatch ? -1 : proc.getCurrentProgram();
+
+    PopupMenu m;
+    m.addSectionHeader (presets::categories[c] + "  -  by trockenmoos");
+    for (int idx : presets::inCategory (presets::categories[c]))
+        m.addItem (idx + 1, list[(size_t) idx].name, true, idx == cur);
+
+    m.showMenuAsync (PopupMenu::Options().withTargetComponent (categoryButtons[c]).withMinimumWidth (220),
+                     [safe = Component::SafePointer<OmniPanel> (this)] (int result)
+                     {
+                         if (safe != nullptr && result > 0)
+                             safe->proc.setCurrentProgram (result - 1);
+                     });
+}
+
+void OmniPanel::stepPreset (int delta)
+{
+    const int n = proc.getNumPrograms();
+    proc.setCurrentProgram ((proc.getCurrentProgram() + delta + n) % n);
+}
+
+void OmniPanel::updateSpectrum()
 {
     const int w = proc.scopeWrite.load();
     for (int i = 0; i < fftSize; ++i)
@@ -322,7 +355,7 @@ void OmniEditor::updateSpectrum()
 }
 
 //==============================================================================
-void OmniEditor::drawPanel (Graphics& g, Rectangle<int> r, const String& title) const
+void OmniPanel::drawPanel (Graphics& g, Rectangle<int> r, const String& title) const
 {
     auto f = r.toFloat();
     g.setColour (neon::panel.withAlpha (0.92f));
@@ -341,7 +374,7 @@ void OmniEditor::drawPanel (Graphics& g, Rectangle<int> r, const String& title) 
     }
 }
 
-void OmniEditor::drawHeader (Graphics& g) const
+void OmniPanel::drawHeader (Graphics& g) const
 {
     // Title
     auto titleArea = Rectangle<float> (16.0f, 2.0f, 640.0f, 54.0f);
@@ -367,11 +400,23 @@ void OmniEditor::drawHeader (Graphics& g) const
     g.drawText ("THE QUANTUM AI GRANULAR HARMONIC ASTRO SYNTHESIZER", Rectangle<float> (20.0f, 56.0f, 620.0f, 22.0f),
                 Justification::centredLeft);
 
+    // Version badge
+    {
+        auto badge = Rectangle<float> (478.0f, 58.0f, 158.0f, 18.0f);
+        g.setColour (neon::shifted (neon::cyan).withAlpha (0.15f));
+        g.fillRoundedRectangle (badge, 9.0f);
+        g.setColour (neon::shifted (neon::cyan).withAlpha (0.7f));
+        g.drawRoundedRectangle (badge, 9.0f, 1.0f);
+        g.setColour (neon::text);
+        g.setFont (neon::font (10.5f));
+        g.drawText ("v" OMNI_VERSION "  |  by trockenmoos", badge, Justification::centred);
+    }
+
     glowText (g, "Not a Synth. A Lifestyle!", { 648.0f, 10.0f, 236.0f, 34.0f },
               neon::font (21.0f, true, true), neon::shifted (neon::pink));
 }
 
-void OmniEditor::drawAtom (Graphics& g, Rectangle<float> r) const
+void OmniPanel::drawAtom (Graphics& g, Rectangle<float> r) const
 {
     const auto c = r.getCentre();
     const float rx = r.getWidth() * 0.42f, ry = r.getHeight() * 0.18f;
@@ -406,7 +451,7 @@ void OmniEditor::drawAtom (Graphics& g, Rectangle<float> r) const
     g.fillEllipse (Rectangle<float> (24.0f, 24.0f).withCentre (c));
 }
 
-void OmniEditor::drawMountains (Graphics& g, Rectangle<float> r) const
+void OmniPanel::drawMountains (Graphics& g, Rectangle<float> r) const
 {
     g.setColour (Colour (0xff07040f));
     g.fillRoundedRectangle (r, 6.0f);
@@ -471,13 +516,46 @@ void OmniEditor::drawMountains (Graphics& g, Rectangle<float> r) const
         g.strokePath (p, PathStrokeType (0.6f + 1.2f * d));
     }
 
-    // Patch name / cat thoughts
-    g.setColour (neon::text.withAlpha (0.85f));
-    g.setFont (neon::font (12.0f));
-    g.drawText ("PATCH: " + proc.statusText, r.reduced (10.0f, 6.0f).removeFromBottom (16.0f), Justification::bottomLeft);
 }
 
-void OmniEditor::drawPolyphony (Graphics& g, Rectangle<float> r) const
+void OmniPanel::drawPresetStrip (Graphics& g, Rectangle<float> r) const
+{
+    g.setColour (Colour (0xff0e0820));
+    g.fillRoundedRectangle (r, 5.0f);
+    g.setColour (neon::panelEdge);
+    g.drawRoundedRectangle (r, 5.0f, 1.0f);
+
+    auto text = r.withTrimmedLeft (60.0f).withTrimmedRight (proc.canUndoCat() ? 132.0f : 8.0f);
+    const auto& list = presets::all();
+    const int cur = proc.getCurrentProgram();
+
+    if (proc.catPatch)
+    {
+        g.setColour (neon::shifted (neon::yellow));
+        g.setFont (neon::font (12.5f, true, true));
+        g.drawText (proc.statusText, text, Justification::centredLeft);
+        return;
+    }
+
+    if (! isPositiveAndBelow (cur, (int) list.size()))
+        return;
+
+    const auto& p = list[(size_t) cur];
+    const auto nameFont = neon::font (13.5f);
+    g.setFont (nameFont);
+    g.setColour (Colours::white);
+    g.drawText (p.name, text, Justification::centredLeft);
+
+    const float nw = GlyphArrangement::getStringWidth (nameFont, p.name) + 10.0f;
+    g.setFont (neon::font (11.0f, false));
+    g.setColour (neon::dim);
+    g.drawText (p.category + "  |  by " + p.author, text.withTrimmedLeft (nw), Justification::centredLeft);
+
+    g.setColour (neon::dim.withAlpha (0.7f));
+    g.drawText (String (cur + 1) + " / " + String ((int) list.size()), text, Justification::centredRight);
+}
+
+void OmniPanel::drawPolyphony (Graphics& g, Rectangle<float> r) const
 {
     const double align = OmniProcessor::jupiterAlignment();
     const int today = jmax (OmniProcessor::numVoices, (int) std::round (96000.0 * align));
@@ -503,9 +581,10 @@ void OmniEditor::drawPolyphony (Graphics& g, Rectangle<float> r) const
     line ("today's polyphony", thousands (today), neon::text);
     line ("actual polyphony", String (OmniProcessor::numVoices), neon::shifted (neon::yellow));
     line ("playing now", String (proc.activeVoices.load()), neon::shifted (neon::cyan));
+    line (proc.followingHost.load() ? "tempo (host)" : "tempo", String (proc.effectiveBpm.load(), 1) + " BPM", neon::text);
 }
 
-void OmniEditor::drawSwirl (Graphics& g, Rectangle<float> r) const
+void OmniPanel::drawSwirl (Graphics& g, Rectangle<float> r) const
 {
     const auto c = r.getCentre();
     const float rad = jmin (r.getWidth(), r.getHeight()) * 0.5f;
@@ -532,7 +611,7 @@ void OmniEditor::drawSwirl (Graphics& g, Rectangle<float> r) const
     g.fillEllipse (Rectangle<float> (6.0f, 6.0f).withCentre (c));
 }
 
-void OmniEditor::drawLfos (Graphics& g, Rectangle<float> r) const
+void OmniPanel::drawLfos (Graphics& g, Rectangle<float> r) const
 {
     const double pa = proc.lfoPhaseAView.load(), pb = proc.lfoPhaseBView.load();
     const Colour cols[] { neon::cyan, neon::yellow, neon::magenta, neon::lime };
@@ -570,7 +649,7 @@ void OmniEditor::drawLfos (Graphics& g, Rectangle<float> r) const
     }
 }
 
-void OmniEditor::drawGeneratorBurst (Graphics& g, Rectangle<float> r) const
+void OmniPanel::drawGeneratorBurst (Graphics& g, Rectangle<float> r) const
 {
     const auto c = r.getCentre();
     const float rad = jmin (r.getWidth(), r.getHeight()) * 0.5f;
@@ -622,7 +701,7 @@ void OmniEditor::drawGeneratorBurst (Graphics& g, Rectangle<float> r) const
     g.fillEllipse (Rectangle<float> (28.0f, 28.0f).withCentre (c));
 }
 
-void OmniEditor::drawSpectralizer (Graphics& g, Rectangle<float> r) const
+void OmniPanel::drawSpectralizer (Graphics& g, Rectangle<float> r) const
 {
     g.setColour (Colour (0xff07040f));
     g.fillRoundedRectangle (r, 5.0f);
@@ -637,7 +716,7 @@ void OmniEditor::drawSpectralizer (Graphics& g, Rectangle<float> r) const
     }
 }
 
-void OmniEditor::drawFooter (Graphics& g) const
+void OmniPanel::drawFooter (Graphics& g) const
 {
     auto r = Rectangle<float> (16.0f, 620.0f, 1048.0f, 54.0f);
     g.setColour (neon::panel.withAlpha (0.8f));
@@ -675,7 +754,7 @@ void OmniEditor::drawFooter (Graphics& g) const
 }
 
 //==============================================================================
-void OmniEditor::paint (Graphics& g)
+void OmniPanel::paint (Graphics& g)
 {
     // Deep-space background
     g.setGradientFill (ColourGradient (Colour (0xff1a0b33), 0, 0, Colour (0xff05030b), (float) W, (float) H, false));
@@ -692,9 +771,9 @@ void OmniEditor::paint (Graphics& g)
     drawPanel (g, morphPanel, "AI MORPH");
 
     drawPanel (g, displayRect, {});
-    auto disp = displayRect.toFloat().reduced (6.0f);
-    drawPolyphony (g, disp.removeFromRight (176.0f));
-    drawMountains (g, disp);
+    drawPolyphony (g, displayRect.toFloat().reduced (6.0f).removeFromRight (176.0f));
+    drawMountains (g, mountainsRect);
+    drawPresetStrip (g, stripRect);
 
     drawPanel (g, knobRow, {});
     g.setFont (neon::font (11.0f));
@@ -754,7 +833,7 @@ void OmniEditor::paint (Graphics& g)
         g.setFont (neon::font (10.0f));
         g.setColour (neon::text);
         for (auto* k : envKnobs)
-            g.drawText (k->caption, k->slider.getBounds().translated (0, 44).withHeight (14).expanded (8, 0),
+            g.drawText (k->caption, k->slider.getBounds().translated (0, 42).withHeight (14).expanded (2, 0),
                         Justification::centred);
     }
 
@@ -786,4 +865,29 @@ void OmniEditor::paint (Graphics& g)
                 Justification::centred);
 
     drawFooter (g);
+}
+
+//==============================================================================
+OmniEditor::OmniEditor (OmniProcessor& p)
+    : AudioProcessorEditor (p), proc (p), panel (p)
+{
+    addAndMakeVisible (panel);
+
+    constexpr double ratio = (double) OmniPanel::panelW / OmniPanel::panelH;
+    setResizable (true, true);
+    setResizeLimits (roundToInt (OmniPanel::panelW * 0.7), roundToInt (OmniPanel::panelH * 0.7),
+                     roundToInt (OmniPanel::panelW * 1.5), roundToInt (OmniPanel::panelH * 1.5));
+    if (auto* c = getConstrainer())
+        c->setFixedAspectRatio (ratio);
+
+    const double scale = jlimit (0.7, 1.5, proc.editorScale);
+    setSize (roundToInt (OmniPanel::panelW * scale), roundToInt (OmniPanel::panelH * scale));
+}
+
+void OmniEditor::resized()
+{
+    const float scale = (float) getWidth() / (float) OmniPanel::panelW;
+    panel.setBounds (0, 0, OmniPanel::panelW, OmniPanel::panelH);
+    panel.setTransform (AffineTransform::scale (scale));
+    proc.editorScale = scale;
 }

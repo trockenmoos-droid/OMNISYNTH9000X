@@ -7,7 +7,7 @@ if(APPLE)
 endif()
 
 # Version 9000.0.0 was considered and rejected by the quantum raccoon.
-project(Omnisynth9000X VERSION 0.9.0)
+project(Omnisynth9000X VERSION 1.0.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -77,7 +77,7 @@ set(OMNI_DEFS
     JUCE_JACK=1
     JUCE_ALSA=1
 )
-target_compile_definitions(Omnisynth9000X PUBLIC ${OMNI_DEFS})
+target_compile_definitions(Omnisynth9000X PUBLIC ${OMNI_DEFS} OMNI_VERSION="${PROJECT_VERSION}")
 
 target_link_libraries(Omnisynth9000X PRIVATE
     juce::juce_audio_utils
@@ -105,6 +105,7 @@ if(OMNI_BUILD_TESTS)
         JucePlugin_IsSynth=1
         JucePlugin_VersionString="${PROJECT_VERSION}"
         JUCE_MODAL_LOOPS_PERMITTED=1
+        OMNI_VERSION="${PROJECT_VERSION}"
     )
     target_link_libraries(OmniRender PRIVATE
         juce::juce_audio_utils

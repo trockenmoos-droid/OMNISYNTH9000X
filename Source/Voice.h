@@ -22,6 +22,8 @@ struct SharedState
     float selfLoop    = 0.2f;
 
     float attack = 0.01f, decay = 0.4f, sustain = 0.7f, release = 0.6f;
+    float filterEnv = 0.0f;   // -1..1, times four octaves
+    float glide     = 0.0f;   // 0..1
 
     bool  lsd         = false;
     float lsdCutoffOct = 0.0f;   // global slow drift, only used in LSD mode
@@ -75,7 +77,8 @@ struct TptLowpass
 class OmniVoice : public juce::SynthesiserVoice
 {
 public:
-    explicit OmniVoice (const SharedState& s);
+    /** lastNoteHz is shared by all voices, so glide starts from the previous note. */
+    OmniVoice (const SharedState& s, double& lastNoteHz);
 
     bool canPlaySound (juce::SynthesiserSound* s) override { return dynamic_cast<OmniSound*> (s) != nullptr; }
     void startNote (int midiNote, float velocity, juce::SynthesiserSound*, int pitchWheel) override;
@@ -101,6 +104,9 @@ private:
     void  updateControl (int sampleIndexInBlock) noexcept;
 
     const SharedState& shared;
+    double& lastNoteHz;
+    float glideSemis = 0.0f;
+    float lastEnv = 0.0f;
     std::array<Osc, maxUnison> oscs;
     juce::ADSR env;
     TptLowpass filterL, filterR;

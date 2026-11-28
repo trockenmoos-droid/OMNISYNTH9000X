@@ -50,6 +50,8 @@ APVTS::ParameterLayout OmniProcessor::createLayout()
     addFloat (ids::decay,   "Decay",   skewed (0.01f,  5.0f, 0.6f),  0.5f,  "s");
     add01    (ids::sustain, "Sustain", 0.75f);
     addFloat (ids::release, "Release", skewed (0.01f,  8.0f, 0.8f),  0.5f,  "s");
+    addFloat (ids::filterEnv, "Filter Env", { -1.0f, 1.0f }, 0.0f);
+    add01    (ids::glide,     "Warp (Glide)", 0.0f);
 
     for (const auto& e : fxlist::entries)
         addBool (e.id, e.label, false);
@@ -57,6 +59,7 @@ APVTS::ParameterLayout OmniProcessor::createLayout()
 
     addBool  (ids::lsd,    "LSD Mode", false);
     addFloat (ids::volume, "Volume", { -48.0f, 6.0f, 0.1f }, -6.0f, "dB");
+    addBool  (ids::sync,   "Host Sync", true);
 
     for (int s = 0; s < matrix::numSources; ++s)
         for (int t = 0; t < matrix::numTargets; ++t)
@@ -82,7 +85,7 @@ OmniProcessor::OmniProcessor()
             mxValues[(size_t) s][(size_t) t] = apvts.getRawParameterValue (matrix::paramId (s, t));
 
     for (int i = 0; i < numVoices; ++i)
-        synth.addVoice (new OmniVoice (shared));
+        synth.addVoice (new OmniVoice (shared, lastNoteHz));
     synth.addSound (new OmniSound());
     synth.setNoteStealingEnabled (true);
 
@@ -124,6 +127,8 @@ void OmniProcessor::gatherShared()
     s.decay       = p (ids::decay);
     s.sustain     = p (ids::sustain);
     s.release     = p (ids::release);
+    s.filterEnv   = p (ids::filterEnv);
+    s.glide       = p (ids::glide);
     s.lsd         = p (ids::lsd) > 0.5f;
     s.modWheel    = modWheel;
 
@@ -131,7 +136,7 @@ void OmniProcessor::gatherShared()
         for (int t = 0; t < matrix::numTargets; ++t)
             s.mx[a][t] = mxValues[(size_t) a][(size_t) t]->load() > 0.5f;
 
-    const double beatsPerSec = p (ids::bpm) / 60.0;
+    const double beatsPerSec = effectiveBpm.load() / 60.0;
     s.lfoPhaseA = lfoPhaseA;  s.lfoIncA = beatsPerSec / sr;          // one cycle per beat
     s.lfoPhaseB = lfoPhaseB;  s.lfoIncB = beatsPerSec / 4.0 / sr;    // one cycle per bar
 }
@@ -162,6 +167,28 @@ void OmniProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
     lsdCut   += (lsdCutTarget - lsdCut) * glide;
     lsdShift += (lsdShiftTarget - lsdShift) * glide;
 
+    // Tempo: the BPM knob, unless HOST SYNC is on and the host knows better.
+    // While the host is playing, the LFOs also lock to its beat position.
+    float bpm = p (ids::bpm);
+    bool host = false;
+    if (p (ids::sync) > 0.5f)
+        if (auto* ph = getPlayHead())
+            if (const auto pos = ph->getPosition())
+            {
+                if (const auto hb = pos->getBpm(); hb.hasValue() && *hb > 1.0)
+                {
+                    bpm = (float) *hb;
+                    host = true;
+                }
+                if (const auto ppq = pos->getPpqPosition(); host && ppq.hasValue() && pos->getIsPlaying())
+                {
+                    lfoPhaseA = *ppq - std::floor (*ppq);
+                    lfoPhaseB = *ppq / 4.0 - std::floor (*ppq / 4.0);
+                }
+            }
+    effectiveBpm.store (juce::jlimit (20.0f, 300.0f, bpm));
+    followingHost.store (host);
+
     gatherShared();
     shared.lsdCutoffOct = lsdCut;
 
@@ -181,7 +208,7 @@ void OmniProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
     fxSettings.reality   = p (ids::fxReality) > 0.5f;
     fxSettings.dimension = p (ids::dimension);
     fxSettings.glitch    = p (ids::glitch);
-    fxSettings.bpm       = p (ids::bpm);
+    fxSettings.bpm       = effectiveBpm.load();
     fxSettings.lsd       = lsd;
     fxSettings.lsdShiftHz = lsd ? lsdShift : 0.0f;
     fx.process (buffer, fxSettings);
@@ -232,10 +259,27 @@ double OmniProcessor::jupiterAlignment (juce::Time when)
 
 juce::String OmniProcessor::runCatAI()
 {
+    catHistory.push_back ({ apvts.copyState(), currentProgram, statusText, catPatch });
+    if (catHistory.size() > 32)
+        catHistory.erase (catHistory.begin());
+
     statusText = presets::catAI (apvts, catRng);
     catPatch = true;
     presetChangeCount.fetch_add (1);
     return statusText;
+}
+
+void OmniProcessor::badCat()
+{
+    if (catHistory.empty())
+        return;
+    auto u = catHistory.back();
+    catHistory.pop_back();
+    apvts.replaceState (u.state);
+    currentProgram = u.program;
+    statusText = u.status;
+    catPatch = u.wasCat;
+    presetChangeCount.fetch_add (1);
 }
 
 int OmniProcessor::getNumPrograms() { return (int) presets::all().size(); }
@@ -246,6 +290,7 @@ void OmniProcessor::setCurrentProgram (int index)
         return;
     currentProgram = index;
     catPatch = false;
+    catHistory.clear();
     presets::apply (apvts, index);
     statusText = presets::all()[(size_t) index].name;
     presetChangeCount.fetch_add (1);
@@ -261,6 +306,7 @@ void OmniProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
     state.setProperty ("currentProgram", currentProgram, nullptr);
+    state.setProperty ("editorScale", editorScale, nullptr);
     if (auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
 }
@@ -273,6 +319,7 @@ void OmniProcessor::setStateInformation (const void* data, int sizeInBytes)
     auto tree = juce::ValueTree::fromXml (*xml);
     apvts.replaceState (tree);
     currentProgram = (int) tree.getProperty ("currentProgram", 0);
+    editorScale = juce::jlimit (0.7, 1.5, (double) tree.getProperty ("editorScale", 1.0));
     statusText = getProgramName (currentProgram);
     presetChangeCount.fetch_add (1);
 }

@@ -3,16 +3,32 @@
 
 namespace presets
 {
+    /** The nine categories: one button each on the panel. */
+    inline const juce::StringArray categories { "COSMIC", "GRAVITY", "AI DREAMS", "BASSHOLE", "NOISE",
+                                                "QUANTUM", "RAVE", "PRISM", "OTHER DIMENSION" };
+
+    inline constexpr const char* defaultAuthor = "trockenmoos";
+
     struct Preset
     {
-        const char* name;
-        bool otherDimension;    // false: has its own button; true: lives in the drop-down
+        juce::String category;
+        juce::String name;
+        juce::String author;
         std::vector<std::pair<juce::String, float>> values;
     };
 
+    /** All factory presets, grouped by category in panel order. */
     const std::vector<Preset>& all();
 
-    /** Resets every parameter to its default, then applies the preset. */
+    /** Problems found while parsing the preset table (unknown keys, bad
+        values). Empty when everything is fine; checked by the render test. */
+    const juce::StringArray& parseErrors();
+
+    /** Indices of all presets in one category. */
+    std::vector<int> inCategory (const juce::String& category);
+
+    /** Resets every sound parameter to its default, then applies the preset.
+        Volume and Host Sync are personal settings and are left alone. */
     void apply (juce::AudioProcessorValueTreeState&, int index);
 
     /** CAT AI: a cat walks across the panel. Returns what the cat was thinking. */
