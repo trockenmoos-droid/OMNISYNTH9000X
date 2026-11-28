@@ -4,7 +4,7 @@
 
 <h1 align="center">OMNISYNTH 9000 X</h1>
 <p align="center"><b>The world's first AI-powered quantum-granular astro-synthesizer.</b><br>
-<b>v1.0.0</b> · 77 presets by trockenmoos · <a href="CHANGELOG.md">changelog</a><br>
+<b>v1.0.0</b> (release: 31 Dec 2026) · 77 presets by trockenmoos · <a href="CHANGELOG.md">changelog</a><br>
 <i>Not a Synth. A Lifestyle.</i> 🛸🐈‍⬛</p>
 
 <p align="center">

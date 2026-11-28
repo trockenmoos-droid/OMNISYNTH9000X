@@ -10,6 +10,7 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+  workflow_call:      # used by the scheduled release
 
 jobs:
   build:

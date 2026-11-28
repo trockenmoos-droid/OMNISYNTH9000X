@@ -2,7 +2,7 @@
 
 All notable changes to OMNISYNTH 9000 X, in a timeline that may or may not be linear.
 
-## v1.0.0 — 28 Nov 2026 · "The Library of Alexandria, but cosmic"
+## v1.0.0 — 31 Dec 2026 · "The Library of Alexandria, but cosmic"
 
 ### Presets
 - **77 factory presets by trockenmoos**, in nine categories: COSMIC, GRAVITY, AI DREAMS, BASSHOLE, NOISE, QUANTUM, RAVE, PRISM and OTHER DIMENSION (8 each, 13 in the other dimension).

@@ -1,0 +1,75 @@
+name: scheduled release
+
+# Publishes OMNISYNTH 9000 X v1.0.0 on New Year's Eve 2026, around noon in
+# Vienna (11:00 UTC; GitHub may start scheduled runs a little late).
+# It builds whatever is on main at that moment, creates the tag and the
+# GitHub Release, and attaches one ZIP per platform.
+# If a release with this tag already exists, it does nothing.
+# "Run workflow" in the Actions tab can also trigger it by hand.
+
+on:
+  schedule:
+    - cron: '0 11 31 12 *'
+  workflow_dispatch:
+
+env:
+  TAG: v1.0.0
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.decide.outputs.go }}
+    steps:
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists - nothing to do."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$(date -u +%Y)" != "2026" ]; then
+            echo "Only scheduled for 2026."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: check
+    if: needs.check.outputs.go == 'true'
+    uses: ./.github/workflows/build.yml
+
+  release:
+    needs: [check, build]
+    if: needs.check.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: OMNISYNTH-9000-X-*
+
+      - name: Zip per platform
+        run: |
+          cd artifacts
+          for d in */; do zip -qr "../${d%/}-${TAG}.zip" "$d"; done
+          ls -la ..
+
+      - name: Release notes from the changelog
+        run: |
+          awk "/^## ${TAG}/{f=1;next} /^## /{f=0} f" CHANGELOG.md > notes.md
+          printf '\n---\nFree, MIT licence. VST3 / AU / LV2 / Standalone. Not compatible with reality.\nmacOS: unsigned; if it is blocked, run `xattr -dr com.apple.quarantine "OMNISYNTH 9000 X.vst3"`.\n' >> notes.md
+          cat notes.md
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
+          name: OMNISYNTH 9000 X ${{ env.TAG }} - Happy New Big Bang
+          body_path: notes.md
+          files: '*.zip'
