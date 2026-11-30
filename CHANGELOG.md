@@ -20,7 +20,7 @@ All notable changes to OMNISYNTH 9000 X, in a timeline that may or may not be li
 - **Version badge** in the header.
 
 ### Under the hood
-- **JUCE 8.0.17-security** (8.0.15 plus hardening of XML, ValueTree, WAV/AIFF and image parsing), up from 8.0.4.
+- **JUCE 8.0.15**, up from 8.0.4 (same version as the other trockenmoos plugins).
 - **macOS build on macOS 26 (Tahoe), Apple Silicon**, like the other trockenmoos plugins: Universal binary (checked), ad-hoc signature, Audio Unit validated with `auval`, bundles packed with `ditto` so they arrive intact.
 - New test: opens and closes the plugin window 25 times like a host would, while playing, switching presets and letting the cat in.
 

@@ -1,0 +1,17 @@
+# ninja log v5
+1	34	0	/home/claude/omnisynth-9000x/buildc/_deps/juce-build/tools/CMakeFiles/cmake.verify_globs	3e64e9e807ecafee
+35	6033	1796062682691389330	extras/Build/juceaide/CMakeFiles/juceaide.dir/Main.cpp.o	db10c34074f589b1
+35	6169	1796062682827389338	extras/Build/juceaide/CMakeFiles/juceaide.dir/__/juce_build_tools/juce_build_tools.cpp.o	faff702048b9bce9
+6033	12923	1796062689543389737	extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_gui_basics/juce_gui_basics_2.cpp.o	92b6cf4b052e7e04
+35	14634	1796062691151389833	extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_gui_basics/juce_gui_basics.cpp.o	d8a95c98af5b9a6e
+6169	17917	1796062694503390032	extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_gui_basics/juce_gui_basics_3.cpp.o	16c0aa4f6239ed70
+12923	21534	1796062698167390250	extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_gui_basics/juce_gui_basics_4.cpp.o	d41ec481515b82fa
+14636	22797	1796062699415390324	extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_gui_basics/juce_gui_basics_5.cpp.o	e4e3037867532da8
+22797	23100	1796062699783390346	extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_graphics/juce_graphics_Sheenbidi.c.o	9e13b09ec740dd15
+23100	27017	1796062703667390577	extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_events/juce_events.cpp.o	95a9b2e22c21328d
+17917	32822	1796062709351390915	extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_graphics/juce_graphics.cpp.o	30f4fe70ac2ff62e
+32822	32879	1796062709563390928	extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_core/juce_core_CompilationTime.cpp.o	6f49ac1516c32f2e
+27017	34096	1796062710691390995	extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_core/juce_core.cpp.o	c3945d376e838fe6
+32879	35303	1796062711975391071	extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_data_structures/juce_data_structures.cpp.o	17b9b03d3f1cc807
+21534	36653	1796062713255391147	extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_graphics/juce_graphics_Harfbuzz.cpp.o	28ae44efffc0b864
+36653	37565	1796062714231391205	extras/Build/juceaide/juceaide_artefacts/Custom/juceaide	169f2d0598d8e794

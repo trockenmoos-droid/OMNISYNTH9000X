@@ -1,0 +1,31 @@
+# ninja log v5
+3	44	0	/home/claude/omnisynth-9000x/buildc/CMakeFiles/cmake.verify_globs	95f4a1d88165d99b
+45	5409	1796062720151391557	CMakeFiles/Omnisynth9000X.dir/Source/PluginEditor.cpp.o	772f6f4e34e75241
+45	5453	1796062720191391559	CMakeFiles/Omnisynth9000X.dir/Source/PluginProcessor.cpp.o	d71ac8c4dea80ed0
+5453	7916	1796062722663391706	CMakeFiles/Omnisynth9000X.dir/Source/DimensionalFX.cpp.o	7c6ce04039f97645
+5409	9210	1796062723955391783	CMakeFiles/Omnisynth9000X.dir/Source/Voice.cpp.o	96a4b10b36b936b8
+7916	12035	1796062726775391951	CMakeFiles/Omnisynth9000X.dir/Source/Presets.cpp.o	340088d37763b02a
+9210	12309	1796062727055391967	CMakeFiles/Omnisynth9000X.dir/Source/NeonLookAndFeel.cpp.o	c997cca352ed84d0
+12035	18166	1796062732907392315	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_audio_processors/juce_audio_processors.cpp.o	9b3160595e9cefb3
+12309	19321	1796062734059392384	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_gui_extra/juce_gui_extra.cpp.o	4c1a4dd6fd698d8c
+19323	25784	1796062740527392768	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_gui_basics/juce_gui_basics_2.cpp.o	d287ce38e846af71
+18166	33421	1796062748155393222	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_gui_basics/juce_gui_basics.cpp.o	3a444e9cf4b95d2d
+25787	38576	1796062753311393528	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_gui_basics/juce_gui_basics_3.cpp.o	ffe086e258ff46fe
+33421	42166	1796062756907393742	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_gui_basics/juce_gui_basics_4.cpp.o	6e258cb211544cbc
+38576	46887	1796062761623394022	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_gui_basics/juce_gui_basics_5.cpp.o	ac322bd1d1d59a2a
+42166	66452	1796062781183395185	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_graphics/juce_graphics.cpp.o	58fdc0a8d8d9ea87
+66452	67168	1796062781923395229	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_graphics/juce_graphics_Sheenbidi.c.o	54052a9830855921
+67168	70873	1796062785619395449	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_events/juce_events.cpp.o	cf1eae0f8d235ce3
+46887	74494	1796062789227395663	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_graphics/juce_graphics_Harfbuzz.cpp.o	f54baa2b456d71aa
+74499	74523	1796062789285381051	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_core/juce_core_CompilationTime.cpp.o	2c14b7dbc74efe30
+74523	77369	1796062792119395835	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_data_structures/juce_data_structures.cpp.o	41079a4eebe59895
+77369	83872	1796062798615396221	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_audio_processors_headless/juce_audio_processors_headless.cpp.o	4f91d6e68d5d304a
+83872	83896	1796062798658356008	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_audio_processors_headless/juce_audio_processors_headless_ara.cpp.o	3018615a9f41ded0
+83896	83918	1796062798675396225	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_audio_processors_headless/juce_audio_processors_headless_lv2_libs.cpp.o	9579fe0f2d7b18cf
+70873	85071	1796062799815396292	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_core/juce_core.cpp.o	4d8057513d6b172b
+83918	91938	1796062806683396701	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_audio_basics/juce_audio_basics.cpp.o	307aa5336aa6932
+85071	92489	1796062807227396733	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_audio_utils/juce_audio_utils.cpp.o	a2a20534368c4095
+92489	101788	1796062816527397286	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_audio_devices/juce_audio_devices.cpp.o	3ec790ad571ff7f2
+91939	102655	1796062817391397337	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_audio_formats/juce_audio_formats.cpp.o	4e1671f59d35b93e
+101788	108284	1796062823027397672	CMakeFiles/Omnisynth9000X.dir/home/claude/jsec/modules/juce_dsp/juce_dsp.cpp.o	dee2fad5512322d
+108284	108601	1796062823319397690	Omnisynth9000X_artefacts/Release/libOMNISYNTH 9000 X_SharedCode.a	cdd4eaeece803fd7

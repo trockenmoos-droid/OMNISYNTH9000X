@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "Version.h"
 #include "Presets.h"
 
 using namespace juce;

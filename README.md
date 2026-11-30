@@ -118,7 +118,7 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ```
 
-JUCE 8.0.17-security (8.0.15 plus security fixes) is fetched automatically. On Linux, install the usual JUCE dependencies first (see the workflow file).
+JUCE 8.0.15 is fetched automatically. On Linux, install the usual JUCE dependencies first (see the workflow file).
 
 ### Tests
 
