@@ -116,7 +116,8 @@ void DimensionalFX::process (juce::AudioBuffer<float>& buffer, const FxSettings&
         p.wetLevel   = 0.5f * dim;
         p.dryLevel   = 1.0f - 0.3f * dim;
         p.freezeMode = 0.0f;
-        if (p.wetLevel != lastReverb.wetLevel || p.dryLevel != lastReverb.dryLevel)
+        if (! juce::approximatelyEqual (p.wetLevel, lastReverb.wetLevel)
+            || ! juce::approximatelyEqual (p.dryLevel, lastReverb.dryLevel))
         {
             reverb.setParameters (p);
             lastReverb = p;
@@ -272,7 +273,7 @@ void DimensionalFX::processPsycho (float* L, float* R, int n, float depth, float
     {
         const double before = beatPos;
         beatPos += beatInc;
-        if (std::floor (beatPos / 4.0) != std::floor (before / 4.0))
+        if ((juce::int64) (beatPos / 4.0) != (juce::int64) (before / 4.0))
             panRate = rates[rng.nextInt (6)];     // new bar, new personality
 
         panPhase += beatInc * panRate;

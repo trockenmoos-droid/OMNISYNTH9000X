@@ -1,0 +1,479 @@
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix pset:  <http://lv2plug.in/ns/ext/presets#> .
+@prefix state: <http://lv2plug.in/ns/ext/state#> .
+@prefix ui:    <http://lv2plug.in/ns/extensions/ui#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x>
+	a lv2:Plugin ;
+	lv2:binary <libOMNISYNTH%209000%20X.so> ;
+	rdfs:seeAlso <dsp.ttl> .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:UI>
+	a ui:X11UI ;
+	lv2:binary <libOMNISYNTH%209000%20X.so> ;
+	rdfs:seeAlso <ui.ttl> .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset1>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "BIG BANG (Init)" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "0"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset2>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Andromeda Drift" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "1"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset3>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Nebula Choir" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "2"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset4>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Event Horizon Pad" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "3"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset5>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Solar Wind" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "4"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset6>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Orbit Lullaby" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "5"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset7>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Pulsar Bells" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "6"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset8>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Dark Matter Hum" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "7"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset9>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Kuiper Belt" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "8"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset10>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Gravity Well" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "9"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset11>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Neutron Star" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "10"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset12>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Sub Orbit" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "11"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset13>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Acid Comet" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "12"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset14>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Tidal Lock" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "13"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset15>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Heavy Element" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "14"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset16>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Roche Limit" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "15"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset17>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Escape Velocity" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "16"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset18>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Deep Dream" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "17"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset19>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Neural Garden" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "18"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset20>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Latent Space" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "19"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset21>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Hallucination" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "20"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset22>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Prompt Engineer" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "21"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset23>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Token Rain" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "22"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset24>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Training Loss" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "23"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset25>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Overfitted" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "24"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset26>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Basshole" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "25"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset27>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Reese Event" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "26"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset28>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Wobble Singularity" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "27"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset29>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Spaghettification" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "28"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset30>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Low Earth Orbit" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "29"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset31>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Dubstep Of Doom" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "30"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset32>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Wormhole Growl" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "31"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset33>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Mass Extinction" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "32"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset34>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Static Universe" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "33"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset35>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Cosmic Background" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "34"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset36>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Geiger Counter" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "35"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset37>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Radio Telescope" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "36"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset38>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Broken Satellite" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "37"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset39>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Sandstorm On Mars" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "38"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset40>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "White Hole" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "39"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset41>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Fax From Saturn" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "40"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset42>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Superposition" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "41"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset43>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Schroedinger's Pad" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "42"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset44>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Entangled Pluck" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "43"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset45>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Tunnel Effect" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "44"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset46>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Heisenberg Lead" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "45"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset47>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Planck Rain" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "46"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset48>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Many Worlds" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "47"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset49>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Spooky Action" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "48"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset50>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Hyperdrive Supersaw" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "49"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset51>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Hoover Nebula" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "50"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset52>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Laser Cat Stab" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "51"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset53>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Acid Supernova" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "52"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset54>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Warehouse 9000" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "53"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset55>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Trance Gate To Mars" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "54"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset56>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Rave Raccoon" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "55"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset57>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Big Room Black Hole" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "56"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset58>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Prism Of Light" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "57"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset59>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Liquid Light Show" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "58"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset60>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Organ In Orbit" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "59"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset61>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Slide Guitar To Venus" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "60"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset62>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Synth Cathedral" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "61"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset63>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Tape Machine Ghost" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "62"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset64>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Lunar Lead" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "63"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset65>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Kaleidoscope" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "64"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset66>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Toaster Mode" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "65"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset67>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Neighbour Destroyer" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "66"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset68>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Jupiter Aligned" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "67"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset69>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Raccoon Meditation" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "68"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset70>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Moo More Sound" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "69"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset71>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Built-in LSD Mode" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "70"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset72>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Works With Coffee" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "71"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset73>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Bad Kitty" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "72"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset74>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "47 Existential Crises" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "73"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset75>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "100% Gluten Free" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "74"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset76>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Mind Control (v2 Preview)" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "75"^^xsd:int ; ] .
+
+<https://www.trockenmoos.com/plugins/omnisynth-9000-x:preset77>
+	a pset:Preset ;
+	lv2:appliesTo <https://www.trockenmoos.com/plugins/omnisynth-9000-x> ;
+	rdfs:label "Foehn Over Dachstein" ;
+	state:state [ <https://www.trockenmoos.com/plugins/omnisynth-9000-x:Program> "76"^^xsd:int ; ] .
+

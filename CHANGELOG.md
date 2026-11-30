@@ -19,8 +19,14 @@ All notable changes to OMNISYNTH 9000 X, in a timeline that may or may not be li
 - **Resizable window** (70–150 %); the size is remembered with your project.
 - **Version badge** in the header.
 
+### Under the hood
+- **JUCE 8.0.17-security** (8.0.15 plus hardening of XML, ValueTree, WAV/AIFF and image parsing), up from 8.0.4.
+- **macOS build on macOS 26 (Tahoe), Apple Silicon**, like the other trockenmoos plugins: Universal binary (checked), ad-hoc signature, Audio Unit validated with `auval`, bundles packed with `ditto` so they arrive intact.
+- New test: opens and closes the plugin window 25 times like a host would, while playing, switching presets and letting the cat in.
+
 ### Fixed
 - Category buttons and envelope captions fit their space.
+- The window size was not restored when reopening the plugin.
 
 ## v0.9.0 — 28 Nov 2026 · "The next Big Bang"
 - First release: 16 voices × up to 7 unison oscillators, 4 generator models, chaos, glitch, mod matrix, 7 Dimensional FX, LSD mode, Cat AI, 16 presets.

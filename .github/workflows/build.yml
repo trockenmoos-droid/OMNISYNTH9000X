@@ -2,7 +2,7 @@ name: build
 
 # Builds OMNISYNTH 9000 X on all three platforms (the fourth dimension is
 # not yet supported by GitHub runners) and uploads the plugins as artefacts.
-# Push a tag like v0.9.0 to also attach them to a GitHub release.
+# Push a tag like v1.0.0 to also attach them to a GitHub release.
 
 on:
   push:
@@ -13,25 +13,102 @@ on:
   workflow_call:      # used by the scheduled release
 
 jobs:
-  build:
-    name: ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            name: Windows
-          - os: macos-latest
-            name: macOS
-          - os: ubuntu-22.04
-            name: Linux
-
+  # ------------------------------------------------------------- Windows
+  windows:
+    runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - name: Install Linux dependencies
-        if: runner.os == 'Linux'
+      - name: Cache JUCE
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: Windows-juce-8.0.17-security
+
+      - name: Configure
+        run: cmake -B build -DCOPY_PLUGIN_AFTER_BUILD=OFF
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Collect
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp -R build/Omnisynth9000X_artefacts/Release/VST3 build/Omnisynth9000X_artefacts/Release/Standalone dist/
+          cp README.md dist/
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: OMNISYNTH-9000-X-Windows
+          path: dist/
+
+  # --------------------------------------------------------------- macOS
+  macos:
+    # macOS 26 (Tahoe) on Apple Silicon: newest SDK and Xcode, and auval runs
+    # natively, like for users with an M chip. Same setup as moos-synth.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: "Configure (Universal: Apple Silicon + Intel)"
+        run: cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCOPY_PLUGIN_AFTER_BUILD=OFF
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4 -- -quiet
+
+      - name: Collect and sign (ad hoc)
+        run: |
+          art="build/Omnisynth9000X_artefacts/Release"
+          mkdir -p dist/VST3 dist/AU dist/Standalone
+          cp -R "$art/VST3/"*.vst3 dist/VST3/
+          cp -R "$art/AU/"*.component dist/AU/
+          cp -R "$art/Standalone/"*.app dist/Standalone/
+          # No Apple developer account: ad-hoc signature, which Apple Silicon
+          # needs before it will load a plugin at all.
+          for b in dist/VST3/*.vst3 dist/AU/*.component dist/Standalone/*.app; do
+            codesign --force --deep --sign - "$b"
+            codesign --verify --deep --strict "$b"
+          done
+          # Every binary must contain both architectures (Universal).
+          fail=0
+          for f in dist/VST3/*.vst3/Contents/MacOS/* dist/AU/*.component/Contents/MacOS/* dist/Standalone/*.app/Contents/MacOS/*; do
+            archs=$(lipo -archs "$f"); echo "$archs  $f"
+            case "$archs" in *arm64*x86_64*|*x86_64*arm64*) ;; *) fail=1 ;; esac
+          done
+          cp README.md dist/
+          ls -R dist | head -60
+          exit $fail
+
+      - name: Validate Audio Unit (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R dist/AU/*.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 3
+          auval -a | grep -i qrcn || true
+          auval -v aumu O9kX QRcn > auval.log 2>&1 || { tail -60 auval.log; exit 1; }
+          grep -E "AU VALIDATION SUCCEEDED" auval.log
+
+      - name: Pack
+        # ditto keeps the bundles intact (zip from upload-artifact would not).
+        run: |
+          cd dist
+          ditto -c -k --sequesterRsrc --keepParent . ../OMNISYNTH-9000-X-macOS.zip
+          cd .. && ls -la OMNISYNTH-9000-X-macOS.zip
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: OMNISYNTH-9000-X-macOS
+          path: OMNISYNTH-9000-X-macOS.zip
+
+  # --------------------------------------------------------------- Linux
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -43,57 +120,55 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/_deps
-          key: ${{ runner.os }}-juce-8.0.4
+          key: Linux-juce-8.0.17-security
 
       - name: Configure
-        shell: bash
-        run: |
-          TESTS=OFF
-          if [ "$RUNNER_OS" = "Linux" ]; then TESTS=ON; fi
-          cmake -B build -DCMAKE_BUILD_TYPE=Release -DCOPY_PLUGIN_AFTER_BUILD=OFF -DOMNI_BUILD_TESTS=$TESTS
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCOPY_PLUGIN_AFTER_BUILD=OFF -DOMNI_BUILD_TESTS=ON
 
       - name: Build
-        run: cmake --build build --config Release --parallel 4
+        run: cmake --build build --parallel 4
 
-      - name: Check the universe survives
-        if: runner.os == 'Linux'
+      - name: Check the universe survives (presets, cats, editor open/close)
         run: ./build/OmniRender_artefacts/Release/OmniRender renders
 
       - name: Collect
-        shell: bash
         run: |
           mkdir -p dist
-          cp -R build/Omnisynth9000X_artefacts/Release/* dist/ 2>/dev/null || \
-          cp -R build/Omnisynth9000X_artefacts/* dist/
-          rm -f dist/*.a dist/*.lib 2>/dev/null || true
+          cp -R build/Omnisynth9000X_artefacts/Release/VST3 build/Omnisynth9000X_artefacts/Release/LV2 \
+                build/Omnisynth9000X_artefacts/Release/Standalone dist/
+          cp README.md dist/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
-          name: OMNISYNTH-9000-X-${{ matrix.name }}
+          name: OMNISYNTH-9000-X-Linux
           path: dist/
 
-      - uses: actions/upload-artifact@v4
-        if: runner.os == 'Linux'
+      - uses: actions/upload-artifact@v5
         with:
           name: preset-renders
           path: renders/
 
+  # ------------------------------------------------------------- Release
   release:
-    needs: build
+    needs: [windows, macos, linux]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
           path: artifacts
           pattern: OMNISYNTH-9000-X-*
 
-      - name: Zip per platform
+      - name: One ZIP per platform
         run: |
           cd artifacts
-          for d in */; do zip -r "../${d%/}.zip" "$d"; done
+          for d in */; do
+            if ls "$d"*.zip >/dev/null 2>&1; then cp "$d"*.zip "../${d%/}.zip"   # macOS: already packed with ditto
+            else zip -qr "../${d%/}.zip" "$d"; fi
+          done
+          ls -la ..
 
       - uses: softprops/action-gh-release@v2
         with:

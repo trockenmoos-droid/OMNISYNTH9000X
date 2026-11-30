@@ -67,14 +67,83 @@ namespace
     {
         f.deleteFile();
         juce::WavAudioFormat fmt;
-        std::unique_ptr<juce::FileOutputStream> os (f.createOutputStream());
+        std::unique_ptr<juce::OutputStream> os (f.createOutputStream());
         if (os == nullptr) return;
-        std::unique_ptr<juce::AudioFormatWriter> w (fmt.createWriterFor (os.get(), sr, 2, 24, {}, 0));
-        if (w != nullptr) { os.release(); w->writeFromAudioSampleBuffer (b, 0, b.getNumSamples()); }
+        const auto opts = juce::AudioFormatWriterOptions{}.withSampleRate (sr).withNumChannels (2).withBitsPerSample (24);
+        if (auto w = fmt.createWriterFor (os, opts))
+            w->writeFromAudioSampleBuffer (b, 0, b.getNumSamples());
     }
 }
 
 #include "../Source/PluginEditor.h"
+
+// Open and close the editor the way a host does (JUCE 8.0.15+: the host
+// tells the processor before the editor is deleted).
+struct EditorCloser
+{
+    void operator() (juce::AudioProcessorEditor* e) const
+    {
+        if (e == nullptr) return;
+        e->getAudioProcessor()->editorBeingDeleted (e);
+        delete e;
+    }
+};
+using EditorPtr = std::unique_ptr<juce::AudioProcessorEditor, EditorCloser>;
+static EditorPtr openEditor (juce::AudioProcessor& p) { return EditorPtr (p.createEditorAndMakeActive()); }
+
+/** Opens and closes the editor repeatedly while audio runs, loads presets,
+    lets the cat in, undoes it and resizes. Returns the number of problems. */
+static int editorStress()
+{
+    int problems = 0;
+    OmniProcessor p;
+    p.prepareToPlay (sr, block);
+    juce::AudioBuffer<float> buf (2, block);
+
+    for (int round = 0; round < 25; ++round)
+    {
+        auto ed = openEditor (p);
+        auto* editor = dynamic_cast<OmniEditor*> (ed.get());
+        if (editor == nullptr || p.getActiveEditor() != ed.get()) { ++problems; std::printf ("  round %d: editor not active\n", round); continue; }
+
+        editor->setSize (juce::roundToInt (OmniPanel::panelW * (0.7 + 0.03 * round)),
+                         juce::roundToInt (OmniPanel::panelH * (0.7 + 0.03 * round)));
+
+        for (int k = 0; k < 6; ++k)
+        {
+            juce::MidiBuffer midi;
+            if (k == 0) midi.addEvent (juce::MidiMessage::noteOn (1, 48 + round, (juce::uint8) 100), 0);
+            if (k == 5) midi.addEvent (juce::MidiMessage::noteOff (1, 48 + round), 0);
+            p.processBlock (buf, midi);
+            editor->advanceFrame();
+        }
+
+        p.setCurrentProgram ((round * 7) % p.getNumPrograms());
+        editor->advanceFrame();
+        if (round % 3 == 0) { p.runCatAI(); editor->advanceFrame(); p.badCat(); editor->advanceFrame(); }
+
+        ed.reset();
+        if (p.getActiveEditor() != nullptr) { ++problems; std::printf ("  round %d: editor still registered\n", round); }
+    }
+
+    // The window size must survive a close/reopen, like in a saved project.
+    {
+        auto ed = openEditor (p);
+        ed->setSize (OmniPanel::panelW * 5 / 4, OmniPanel::panelH * 5 / 4);
+        ed.reset();
+        juce::MemoryBlock mb;
+        p.getStateInformation (mb);
+        OmniProcessor q;
+        q.setStateInformation (mb.getData(), (int) mb.getSize());
+        auto ed2 = openEditor (q);
+        if (std::abs (ed2->getWidth() - OmniPanel::panelW * 5 / 4) > 2)
+        {
+            ++problems;
+            std::printf ("  size not restored: %d x %d\n", ed2->getWidth(), ed2->getHeight());
+        }
+    }
+    return problems;
+}
 
 static int snapshot (const juce::File& png, int program, bool cat)
 {
@@ -83,7 +152,7 @@ static int snapshot (const juce::File& png, int program, bool cat)
     p.setCurrentProgram (program);
     if (cat) p.runCatAI();
 
-    std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor());
+    auto ed = openEditor (p);
     auto* editor = dynamic_cast<OmniEditor*> (ed.get());
 
     juce::AudioBuffer<float> buf (2, block);
@@ -189,6 +258,13 @@ int main (int argc, char** argv)
         check (b.getCurrentProgram() == 3, "state: program index not restored");
         check (std::abs (a.apvts.getRawParameterValue (ids::morph)->load()
                          - b.apvts.getRawParameterValue (ids::morph)->load()) < 1e-6f, "state: values differ");
+    }
+
+    // Editor open/close like a host
+    {
+        const int problems = editorStress();
+        std::printf ("\nEditor open/close stress: %d problem%s\n", problems, problems == 1 ? "" : "s");
+        check (problems == 0, "editor open/close stress");
     }
 
     // BAD CAT undo

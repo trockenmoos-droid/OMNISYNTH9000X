@@ -109,8 +109,7 @@ Every push builds the plugin for Windows, macOS (Universal) and Linux via GitHub
 | macOS | VST3, AU, Standalone | `~/Library/Audio/Plug-Ins/VST3` and `…/Components` |
 | Linux | VST3, LV2, Standalone | `~/.vst3`, `~/.lv2` |
 
-macOS builds are not signed or notarised. If macOS complains, run
-`xattr -dr com.apple.quarantine "OMNISYNTH 9000 X.vst3"`.
+The macOS build is made on macOS 26 (Tahoe) with Apple Silicon. It is a Universal binary (Apple Silicon and Intel) with an ad-hoc signature, and the Audio Unit passes Apple's `auval` check. It is **not notarised** (that needs a paid Apple developer account), so macOS blocks it the first time. To unblock it, type `xattr -dr com.apple.quarantine ` (with a space at the end) into Terminal, drag the plugin onto the Terminal window and press Enter.
 
 ## Build it yourself
 
@@ -119,7 +118,7 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ```
 
-JUCE 8.0.4 is fetched automatically. On Linux, install the usual JUCE dependencies first (see the workflow file).
+JUCE 8.0.17-security (8.0.15 plus security fixes) is fetched automatically. On Linux, install the usual JUCE dependencies first (see the workflow file).
 
 ### Tests
 

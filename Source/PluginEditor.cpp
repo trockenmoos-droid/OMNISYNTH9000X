@@ -264,7 +264,7 @@ void OmniPanel::timerCallback()
     const bool lsd = lsdToggle->button.getToggleState();
     if (lsd)
         neon::hueShift = std::fmod (neon::hueShift + 0.006f, 1.0f);
-    else if (neon::hueShift != 0.0f)
+    else
         neon::hueShift = 0.0f;
 
     updateSpectrum();
@@ -871,6 +871,10 @@ void OmniPanel::paint (Graphics& g)
 OmniEditor::OmniEditor (OmniProcessor& p)
     : AudioProcessorEditor (p), proc (p), panel (p)
 {
+    // Read the remembered size first: setting the resize limits below
+    // triggers resized(), which would overwrite it.
+    const double scale = jlimit (0.7, 1.5, proc.editorScale);
+
     addAndMakeVisible (panel);
 
     constexpr double ratio = (double) OmniPanel::panelW / OmniPanel::panelH;
@@ -880,7 +884,6 @@ OmniEditor::OmniEditor (OmniProcessor& p)
     if (auto* c = getConstrainer())
         c->setFixedAspectRatio (ratio);
 
-    const double scale = jlimit (0.7, 1.5, proc.editorScale);
     setSize (roundToInt (OmniPanel::panelW * scale), roundToInt (OmniPanel::panelH * scale));
 }
 

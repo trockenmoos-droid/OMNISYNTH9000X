@@ -156,11 +156,11 @@ void OmniVoice::updateControl (int i) noexcept
     ctlMojo  = juce::jlimit (0.0f, 1.0f, s.mojo + mod[matrix::mojo] * 0.35f);
     ctlPan   = juce::jlimit (-1.0f, 1.0f, mod[matrix::pan] * 0.7f);
 
-    if (glideSemis != 0.0f)
+    if (std::abs (glideSemis) > 0.0f)
     {
         const float tau = 0.015f + s.glide * s.glide * 0.8f;
         glideSemis *= std::exp (-ctlSeconds / tau);
-        if (std::abs (glideSemis) < 0.001f) glideSemis = 0.0f;
+        if (std::abs (glideSemis) < 0.001f) glideSemis = 0.0f;   // close enough: arrived
     }
 
     const float pitchSemis = bendSemis + glideSemis

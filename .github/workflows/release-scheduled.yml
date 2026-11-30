@@ -47,9 +47,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
           path: artifacts
           pattern: OMNISYNTH-9000-X-*
@@ -57,7 +57,10 @@ jobs:
       - name: Zip per platform
         run: |
           cd artifacts
-          for d in */; do zip -qr "../${d%/}-${TAG}.zip" "$d"; done
+          for d in */; do
+            if ls "$d"*.zip >/dev/null 2>&1; then cp "$d"*.zip "../${d%/}-${TAG}.zip"   # macOS: already packed with ditto
+            else zip -qr "../${d%/}-${TAG}.zip" "$d"; fi
+          done
           ls -la ..
 
       - name: Release notes from the changelog

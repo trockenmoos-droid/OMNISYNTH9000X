@@ -19,7 +19,7 @@ namespace neon
 
     inline juce::Colour shifted (juce::Colour c)
     {
-        if (hueShift == 0.0f) return c;
+        if (hueShift <= 0.0f) return c;
         return c.withHue (std::fmod (c.getHue() + hueShift, 1.0f));
     }
 
