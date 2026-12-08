@@ -1,6 +1,6 @@
 name: scheduled release
 
-# Publishes OMNISYNTH 9000 X v1.0.0 on New Year's Eve 2026, around noon in
+# Publishes OMNISYNTH 9000 X v1.0.0 on New Year's Day 2027, around noon in
 # Vienna (11:00 UTC; GitHub may start scheduled runs a little late).
 # It builds whatever is on main at that moment, creates the tag and the
 # GitHub Release, and attaches one ZIP per platform.
@@ -9,7 +9,7 @@ name: scheduled release
 
 on:
   schedule:
-    - cron: '0 11 31 12 *'
+    - cron: '0 11 1 1 *'
   workflow_dispatch:
 
 env:

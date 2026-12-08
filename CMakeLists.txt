@@ -74,10 +74,14 @@ set(OMNI_DEFS
     JUCE_DISPLAY_SPLASH_SCREEN=0
     JUCE_REPORT_APP_USAGE=0
     JUCE_STRICT_REFCOUNTEDPOINTER=1
-    JUCE_JACK=1
-    JUCE_ALSA=1
 )
 target_compile_definitions(Omnisynth9000X PUBLIC ${OMNI_DEFS})
+
+# JACK and ALSA only exist on Linux. Since JUCE 8.0.15, JUCE_JACK=1 also makes
+# Windows and macOS include <jack/jack.h>, which the build machines don't have.
+if(UNIX AND NOT APPLE)
+    target_compile_definitions(Omnisynth9000X PUBLIC JUCE_JACK=1 JUCE_ALSA=1)
+endif()
 
 # The version string goes into a generated header rather than a quoted
 # compile definition, which the Xcode generator does not always pass through.

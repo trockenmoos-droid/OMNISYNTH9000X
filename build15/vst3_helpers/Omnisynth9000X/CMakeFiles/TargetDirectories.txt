@@ -1,3 +1,0 @@
-/home/claude/omnisynth-9000x/build15/vst3_helpers/Omnisynth9000X/CMakeFiles/vst3_helper.dir
-/home/claude/omnisynth-9000x/build15/vst3_helpers/Omnisynth9000X/CMakeFiles/edit_cache.dir
-/home/claude/omnisynth-9000x/build15/vst3_helpers/Omnisynth9000X/CMakeFiles/rebuild_cache.dir
