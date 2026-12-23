@@ -32,7 +32,7 @@ jobs:
         run: |
           mkdir -p dist
           cp -R build/Omnisynth9000X_artefacts/Release/VST3 build/Omnisynth9000X_artefacts/Release/Standalone dist/
-          cp README.md dist/
+          cp README.md LICENSE dist/
 
       - uses: actions/upload-artifact@v5
         with:
@@ -72,7 +72,7 @@ jobs:
             archs=$(lipo -archs "$f"); echo "$archs  $f"
             case "$archs" in *arm64*x86_64*|*x86_64*arm64*) ;; *) fail=1 ;; esac
           done
-          cp README.md dist/
+          cp README.md LICENSE dist/
           ls -R dist | head -60
           exit $fail
 
@@ -126,7 +126,7 @@ jobs:
           mkdir -p dist
           cp -R build/Omnisynth9000X_artefacts/Release/VST3 build/Omnisynth9000X_artefacts/Release/LV2 \
                 build/Omnisynth9000X_artefacts/Release/Standalone dist/
-          cp README.md dist/
+          cp README.md LICENSE dist/
 
       - uses: actions/upload-artifact@v5
         with:
