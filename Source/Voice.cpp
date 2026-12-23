@@ -94,9 +94,34 @@ void OmniVoice::stopNote (float, bool allowTailOff)
     }
     else
     {
+        // Hard stop, usually because the synth steals this voice for a new
+        // note. Hand the last output value to the declick ramp so the
+        // waveform does not jump to zero.
+        residualL = lastOutL;
+        residualR = lastOutR;
+        slopeL = lastOutL - prevOutL;     // keep moving the way the wave was moving
+        slopeR = lastOutR - prevOutR;
+        residualLength = juce::jmax (1, (int) (residualSeconds * sampleRate));
+        residualLeft = residualLength;
+        lastOutL = lastOutR = prevOutL = prevOutR = 0.0f;
         env.reset();
         clearCurrentNote();
     }
+}
+
+void OmniVoice::renderResidual (float* L, float* R, int startSample, int numSamples) noexcept
+{
+    const int n = juce::jmin (numSamples, residualLeft);
+    for (int i = 0; i < n; ++i)
+    {
+        // Raised-cosine fade: starts and ends without a kink.
+        const float x = 1.0f - (float) (residualLeft - i) / (float) residualLength;
+        const float g = 0.5f + 0.5f * std::cos (juce::MathConstants<float>::pi * x);
+        const float k = (float) (residualLength - residualLeft + i + 1);
+        L[startSample + i] += (residualL + slopeL * k) * g;
+        if (R != nullptr) R[startSample + i] += (residualR + slopeR * k) * g;
+    }
+    residualLeft -= n;
 }
 
 void OmniVoice::pitchWheelMoved (int value)
@@ -289,6 +314,10 @@ float OmniVoice::renderOsc (int u, double inc, float m, float anti) noexcept
 
 void OmniVoice::renderNextBlock (juce::AudioBuffer<float>& out, int startSample, int numSamples)
 {
+    if (residualLeft > 0)
+        renderResidual (out.getWritePointer (0), out.getNumChannels() > 1 ? out.getWritePointer (1) : nullptr,
+                        startSample, numSamples);
+
     if (! isVoiceActive())
         return;
 
@@ -339,14 +368,19 @@ void OmniVoice::renderNextBlock (juce::AudioBuffer<float>& out, int startSample,
             lastEnv = env.getNextSample();
             const float a = lastEnv * veloGain * 0.22f;
             const int idx = startSample + done + n;
-            L[idx] += std::tanh (sl) * a;
-            if (R != nullptr) R[idx] += std::tanh (sr) * a;
+            prevOutL = lastOutL;
+            prevOutR = lastOutR;
+            lastOutL = std::tanh (sl) * a;
+            lastOutR = std::tanh (sr) * a;
+            L[idx] += lastOutL;
+            if (R != nullptr) R[idx] += lastOutR;
         }
 
         done += chunk;
 
         if (! env.isActive())
         {
+            lastOutL = lastOutR = prevOutL = prevOutR = 0.0f;
             clearCurrentNote();
             break;
         }

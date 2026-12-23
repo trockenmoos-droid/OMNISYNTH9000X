@@ -107,6 +107,14 @@ private:
     double& lastNoteHz;
     float glideSemis = 0.0f;
     float lastEnv = 0.0f;
+
+    // Declick for hard stops (voice stealing): the last output value of the
+    // stopped note is faded to zero over a few milliseconds instead of jumping.
+    static constexpr double residualSeconds = 0.008;
+    float lastOutL = 0.0f, lastOutR = 0.0f, prevOutL = 0.0f, prevOutR = 0.0f;
+    float residualL = 0.0f, residualR = 0.0f, slopeL = 0.0f, slopeR = 0.0f;
+    int   residualLeft = 0, residualLength = 1;
+    void  renderResidual (float* L, float* R, int startSample, int numSamples) noexcept;
     std::array<Osc, maxUnison> oscs;
     juce::ADSR env;
     TptLowpass filterL, filterR;

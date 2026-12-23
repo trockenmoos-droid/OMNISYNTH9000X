@@ -5,39 +5,67 @@ name: scheduled release
 # It builds whatever is on main at that moment, creates the tag and the
 # GitHub Release, and attaches one ZIP per platform.
 # If a release with this tag already exists, it does nothing.
-# "Run workflow" in the Actions tab can also trigger it by hand.
+#
+# Started by hand ("Run workflow" in the Actions tab) it is a dry run by
+# default: everything is built and packed, the ZIPs and the release notes
+# are uploaded as an artifact to look at, but no tag and no release are made.
+# Untick "dry run" to publish by hand.
 
 on:
   schedule:
     - cron: '0 11 1 1 *'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: build and pack, but create no tag and no release'
+        type: boolean
+        default: true
+
+# Read-only unless a job asks for more.
+permissions:
+  contents: read
 
 env:
   TAG: v1.0.0
+  RELEASE_YEAR: '2027'
 
 jobs:
   check:
     runs-on: ubuntu-latest
     outputs:
       go: ${{ steps.decide.outputs.go }}
+      publish: ${{ steps.decide.outputs.publish }}
     steps:
       - id: decide
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          # A schedule has no inputs, so DRY_RUN is empty there: scheduled runs publish.
+          publish=true
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$DRY_RUN" != "false" ]; then publish=false; fi
+          year="${NOW_YEAR:-$(date -u +%Y)}"
+          go=true
+          if [ "$publish" = "true" ] && gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release $TAG already exists - nothing to do."
-            echo "go=false" >> "$GITHUB_OUTPUT"
-          elif [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$(date -u +%Y)" != "2026" ]; then
-            echo "Only scheduled for 2026."
-            echo "go=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "go=true" >> "$GITHUB_OUTPUT"
+            go=false
+          elif [ "$EVENT" = "schedule" ] && [ "$year" != "$RELEASE_YEAR" ]; then
+            echo "It is $year; this release is only scheduled for 1 January $RELEASE_YEAR."
+            go=false
           fi
+          echo "event=$EVENT dry_run=${DRY_RUN:-<none>} year=$year -> go=$go publish=$publish"
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
 
   build:
     needs: check
     if: needs.check.outputs.go == 'true'
+    # A called workflow may not ask for more rights than its caller grants,
+    # and GitHub checks that before anything runs - even for jobs that would
+    # be skipped. build.yml's own release job asks for contents: write.
+    permissions:
+      contents: write
     uses: ./.github/workflows/build.yml
 
   release:
@@ -56,23 +84,33 @@ jobs:
 
       - name: Zip per platform
         run: |
+          mkdir -p release
           cd artifacts
           for d in */; do
-            if ls "$d"*.zip >/dev/null 2>&1; then cp "$d"*.zip "../${d%/}-${TAG}.zip"   # macOS: already packed with ditto
-            else zip -qr "../${d%/}-${TAG}.zip" "$d"; fi
+            if ls "$d"*.zip >/dev/null 2>&1; then cp "$d"*.zip "../release/${d%/}-${TAG}.zip"   # macOS: already packed with ditto
+            else zip -qr "../release/${d%/}-${TAG}.zip" "$d"; fi
           done
-          ls -la ..
+          ls -la ../release
 
       - name: Release notes from the changelog
         run: |
-          awk "/^## ${TAG}/{f=1;next} /^## /{f=0} f" CHANGELOG.md > notes.md
-          printf '\n---\nFree, MIT licence. VST3 / AU / LV2 / Standalone. Not compatible with reality.\nmacOS: unsigned; if it is blocked, run `xattr -dr com.apple.quarantine "OMNISYNTH 9000 X.vst3"`.\n' >> notes.md
-          cat notes.md
+          awk "/^## ${TAG}/{f=1;next} /^## /{f=0} f" CHANGELOG.md > release/notes.md
+          printf '\n---\nFree software under the GNU AGPLv3 (see LICENSE in each download). VST3 / AU / LV2 / Standalone. Not compatible with reality.\nmacOS: not notarised; if it is blocked, run `xattr -dr com.apple.quarantine "OMNISYNTH 9000 X.vst3"`.\n' >> release/notes.md
+          cat release/notes.md
 
-      - uses: softprops/action-gh-release@v2
+      - name: Dry run - keep the result to look at, publish nothing
+        if: needs.check.outputs.publish != 'true'
+        uses: actions/upload-artifact@v5
+        with:
+          name: dry-run-release-${{ env.TAG }}
+          path: release/
+
+      - name: Publish tag and release
+        if: needs.check.outputs.publish == 'true'
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG }}
           target_commitish: ${{ github.sha }}
           name: OMNISYNTH 9000 X ${{ env.TAG }} - Happy New Big Bang
-          body_path: notes.md
-          files: '*.zip'
+          body_path: release/notes.md
+          files: release/*.zip

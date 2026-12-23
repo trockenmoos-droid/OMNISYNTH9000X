@@ -61,12 +61,24 @@ public:
     juce::String        statusText { "BIG BANG (Init)" };   // message thread only
     bool                catPatch = false;                    // true after CAT AI, until a preset loads
 
+    /** Level correction of the loaded preset in dB (its loudness match), added
+        to the user's Volume. Presets never move the Volume knob itself. */
+    std::atomic<float>  presetTrimDb { 0.0f };
+
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     void gatherShared();
-    float p (const char* id) const { return values.at (id)->load(); }
-
-    std::map<juce::String, std::atomic<float>*> values;
+    /** Raw parameter values, looked up once in the constructor so the audio
+        thread never searches by name (which allocated a juce::String each time). */
+    struct ParamRefs
+    {
+        std::atomic<float> *generator = nullptr, *morph = nullptr, *morphAuto = nullptr, *quantum = nullptr, *infinity = nullptr, *chaos = nullptr, *glitch = nullptr, *spread = nullptr;
+        std::atomic<float> *mojo = nullptr, *bpm = nullptr, *antiReality = nullptr, *density = nullptr, *brainwave = nullptr, *frequency = nullptr, *selfLoop = nullptr, *attack = nullptr;
+        std::atomic<float> *decay = nullptr, *sustain = nullptr, *release = nullptr, *filterEnv = nullptr, *glide = nullptr, *fxTime = nullptr, *fxHole = nullptr, *fxZombie = nullptr;
+        std::atomic<float> *fxStellar = nullptr, *fxFlanger = nullptr, *fxPsycho = nullptr, *fxReality = nullptr, *dimension = nullptr, *lsd = nullptr, *volume = nullptr, *sync = nullptr;
+    };
+    ParamRefs prm;
+    static float v (const std::atomic<float>* a) noexcept { return a->load (std::memory_order_relaxed); }
     std::array<std::array<std::atomic<float>*, matrix::numTargets>, matrix::numSources> mxValues {};
 
     juce::Synthesiser synth;
@@ -87,9 +99,11 @@ private:
     float dcXL = 0, dcYL = 0, dcXR = 0, dcYR = 0;
 
     juce::Random catRng;
-    struct CatUndo { juce::ValueTree state; int program; juce::String status; bool wasCat; };
+    struct CatUndo { juce::ValueTree state; int program; juce::String status; bool wasCat; float trimDb; };
     std::vector<CatUndo> catHistory;
     double lastNoteHz = 0.0;
+    double hostPpq = 0.0;
+    bool   hostPlaying = false;
     int currentProgram = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OmniProcessor)

@@ -4,7 +4,7 @@
 
 <h1 align="center">OMNISYNTH 9000 X</h1>
 <p align="center"><b>The world's first AI-powered quantum-granular astro-synthesizer.</b><br>
-<b>v1.0.0</b> (release: 31 Dec 2026) · 77 presets by trockenmoos · <a href="CHANGELOG.md">changelog</a><br>
+<b>v1.0.0</b> (release: 1 Jan 2027) · 77 presets by trockenmoos · <a href="CHANGELOG.md">changelog</a><br>
 <i>Not a Synth. A Lifestyle.</i> 🛸🐈‍⬛</p>
 
 <p align="center">
@@ -36,7 +36,7 @@ Not compatible with reality. VST3, AAX, possibly your toaster.
 
 Behind the marketing department there is a real, working, playable synthesizer. Every knob does something, and every joke on the panel is wired to actual DSP. The table below says what.
 
-- **Price:** free. €49.99 is the price *until the next Big Bang*; we have chosen to wait for it. MIT licence.
+- **Price:** free. €49.99 is the price *until the next Big Bang*; we have chosen to wait for it. Free software under the GNU AGPLv3 (see [Licence](#licence)).
 - **Polyphony:** 96.000 is the theoretical maximum when Jupiter is at opposition. The plugin computes Jupiter's real alignment from today's date and shows it. The actual polyphony is **16 voices**, each with up to 7 unison oscillators. Both numbers are on the display, because we are a transparent company.
 - **AAX:** requires the Avid SDK, which we will download in a parallel universe. You get **VST3, AU (macOS), LV2 (Linux) and a Standalone app.**
 - **Toaster:** support pending.
@@ -60,7 +60,7 @@ Behind the marketing department there is a real, working, playable synthesizer. 
 | **DENSITY** | Unison oscillators per note, 1–7. |
 | **BRAINWAVE** | LFO A (one cycle per beat) onto the filter cutoff. |
 | **FREQUENCY** | Low-pass filter cutoff (state-variable, TPT). |
-| **SELF-LOOP** | Filter resonance. Self-oscillates near the top. |
+| **SELF-LOOP** | Filter resonance, up to a sharp, ringing peak near the top. The filter always keeps some damping, so it does not oscillate on its own. |
 | **MULTI-LFO 4X** | LFO A (1/beat, sine) and LFO B (1/bar, triangle) feed the matrix; two more are drawn for morale. |
 | **MOD MATRIX** | 4 sources (LFO A, LFO B, Chaos, Velocity) × 6 targets (Pitch, Cutoff, Morph, Anti-Reality, Pan, Mojo). Click a cell to connect. |
 | **Time Travel Delay** | Reverse delay on dotted eighths, ping-ponging into the past. |
@@ -83,7 +83,7 @@ Behind the marketing department there is a real, working, playable synthesizer. 
 
 ## Presets — 77 of them, by trockenmoos
 
-Each button on the top row opens its category; **< >** in the display step through the whole library. Presets are loudness-matched, and loading one leaves your Volume and Host Sync alone.
+Each button on the top row opens its category; **< >** in the display step through the whole library. Presets are loudness-matched, and loading one leaves your Volume and Host Sync alone: each preset carries its own small level correction, which is added to your Volume and saved with the project.
 
 | Category | Presets |
 |---|---|
@@ -145,17 +145,13 @@ Expected last line: `THE UNIVERSE SURVIVED (0 failures)`.
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE). Built with [JUCE](https://juce.com) (AGPLv3 / commercial; this project is open source).
-
----
-
-<p align="center"><i>A side quest of <a href="https://www.trockenmoos.com/plugins/">trockenmoos audio plugins</a>.<br>
-Because you deserve better. ♥</i></p>
-
-## Licence
-
 OMNISYNTH 9000 X is free software: you can redistribute it and/or modify it under the terms of the **GNU Affero General Public License, version 3**, as published by the Free Software Foundation. See [LICENSE](LICENSE) for the full text.
 
 The plugin is built with [JUCE](https://juce.com), used here under the AGPLv3 arm of its dual licence, together with the Steinberg VST3 SDK that ships with JUCE. Choosing AGPLv3 is what keeps those licences compatible, and it is why the complete source is published here.
 
 It comes with no warranty.
+
+---
+
+<p align="center"><i>A side quest of <a href="https://www.trockenmoos.com/plugins/">trockenmoos audio plugins</a>.<br>
+Because you deserve better. ♥</i></p>

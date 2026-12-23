@@ -204,25 +204,29 @@ std::vector<int> inCategory (const juce::String& category)
     return out;
 }
 
-void apply (juce::AudioProcessorValueTreeState& s, int index)
+float apply (juce::AudioProcessorValueTreeState& s, int index)
 {
     const auto& list = all();
     if (! juce::isPositiveAndBelow (index, (int) list.size()))
-        return;
+        return 0.0f;
 
     for (auto* p : s.processor.getParameters())
         if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
             if (rp->getParameterID() != ids::volume && rp->getParameterID() != ids::sync)
                 rp->setValueNotifyingHost (rp->getDefaultValue());
 
-    bool hasVolume = false;
+    // "vol" in the table is the preset's level as designed at the default
+    // Volume of -6 dB. It becomes a correction relative to that default, so the
+    // presets stay loudness-matched while the Volume knob stays the user's.
+    float trimDb = 0.0f;
     for (const auto& [id, v] : list[(size_t) index].values)
     {
-        set (s, id, v);
-        hasVolume = hasVolume || id == ids::volume;
+        if (id == ids::volume)
+            trimDb = v - defaultVolumeDb;
+        else
+            set (s, id, v);
     }
-    if (! hasVolume)
-        set (s, ids::volume, -6.0f);
+    return trimDb;
 }
 
 juce::String catAI (juce::AudioProcessorValueTreeState& s, juce::Random& r)

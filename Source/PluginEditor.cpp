@@ -114,7 +114,7 @@ OmniPanel::OmniPanel (OmniProcessor& p)
         { ids::density,     "DENSITY",      "Unison oscillators per note (1-7)" },
         { ids::brainwave,   "BRAINWAVE",    "LFO A (one cycle per beat) onto the filter cutoff" },
         { ids::frequency,   "FREQUENCY",    "Low-pass filter cutoff" },
-        { ids::selfLoop,    "SELF-LOOP",    "Filter resonance; self-oscillates near the top" },
+        { ids::selfLoop,    "SELF-LOOP",    "Filter resonance: rings sharply near the top, but always keeps some damping (no self-oscillation)" },
     };
     for (size_t i = 0; i < std::size (row); ++i)
         bigKnobs[i] = &addKnob (row[i].id, row[i].cap, row[i].tip);
@@ -728,7 +728,7 @@ void OmniPanel::drawFooter (Graphics& g) const
     auto left = r.reduced (14.0f, 6.0f);
     g.setFont (neon::font (12.5f));
     g.setColour (neon::text);
-    g.drawText ("Windows 11/10/7  |  macOS (Universal)  |  Linux (Probably)", left.removeFromTop (20.0f), Justification::centredLeft);
+    g.drawText ("Windows 11/10  |  macOS (Universal)  |  Linux (Probably)", left.removeFromTop (20.0f), Justification::centredLeft);
     g.setColour (neon::dim);
     g.setFont (neon::font (11.5f, false));
     g.drawText ("VST3 | AU | LV2 | AAX (in a parallel universe) | your toaster (pending)", left, Justification::centredLeft);

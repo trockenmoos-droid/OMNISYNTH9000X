@@ -7,6 +7,7 @@
 #include "../Source/Presets.h"
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <cstdio>
+#include "Regression.h"
 
 namespace
 {
@@ -266,6 +267,10 @@ int main (int argc, char** argv)
         std::printf ("\nEditor open/close stress: %d problem%s\n", problems, problems == 1 ? "" : "s");
         check (problems == 0, "editor open/close stress");
     }
+
+    // Regressions found before the v1.0.0 release
+    std::printf ("\nRelease checks:\n");
+    failures += regression::runAll();
 
     // BAD CAT undo
     {

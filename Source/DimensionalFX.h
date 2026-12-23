@@ -10,7 +10,13 @@ struct FxSettings
     float bpm       = 128.0f;
     bool  lsd       = false;
     float lsdShiftHz = 0.0f;  // extra drift for the Reality Shifter
+
+    // Song position: when the host plays (and HOST SYNC is on), the stutter
+    // grid and the Psycho-Panner follow it instead of running freely.
+    bool   hostPlaying = false;
+    double hostPpq     = 0.0;  // in beats, at the start of the block
 };
+#define OMNI_FX_HAS_HOST_POSITION 1
 
 /** A fractional delay line with linear interpolation. */
 class DelayLine
@@ -61,11 +67,32 @@ public:
     void process (juce::AudioBuffer<float>& buffer, const FxSettings& s);
 
 private:
+    // The switchable effects, in signal order.
+    enum Fx { fxReality, fxZombie, fxFlanger, fxStellar, fxPsycho, fxTime, fxHole, numFx };
+
+    /** Each effect fades in and out over fadeSeconds; once faded out its
+        memory is wiped so an old tail cannot return when it is switched on. */
+    struct Fade { float gain = 0.0f; bool dirty = false; };
+    static constexpr double fadeSeconds = 0.015;
+    static constexpr int ttClearStep = 1 << 16;   // samples wiped per chunk
+
+    static bool wanted (int fx, const FxSettings& s) noexcept;
+    void processChunk (float* L, float* R, int n, const FxSettings& s, float dim);
+    void runEffect (int fx, float* L, float* R, int n, const FxSettings& s, float dim);
+    void clearEffect (int fx);
+    void advanceTimeTravelClear();
+
+    std::array<Fade, numFx> fades {};
+    std::vector<float> dryL, dryR;
+    int scratchSize = 0;
+    float fadeStep = 0.001f;
+    int ttClearPos = -1;   // >= 0 while the Time Travel buffers are being wiped
+
     void processGlitch       (float* L, float* R, int n, const FxSettings& s);
     void processReality      (float* L, float* R, int n, const FxSettings& s);
     void processZombie       (float* L, float* R, int n, float mix);
     void processFlanger      (float* L, float* R, int n, float mix);
-    void processPsycho       (float* L, float* R, int n, float depth, float bpm);
+    void processPsycho       (float* L, float* R, int n, float depth, float bpm, bool synced);
     void processTimeTravel   (float* L, float* R, int n, float mix, float bpm);
 
     double sr = 48000.0;

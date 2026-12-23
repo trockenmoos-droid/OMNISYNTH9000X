@@ -64,6 +64,11 @@ void DimensionalFX::prepare (double sampleRate, int maxBlock)
     phaser.setFeedback (0.6f);
 
     reverb.prepare (spec);
+
+    scratchSize = juce::jmax (512, maxBlock);
+    dryL.assign ((size_t) scratchSize, 0.0f);
+    dryR.assign ((size_t) scratchSize, 0.0f);
+    fadeStep = (float) (1.0 / (fadeSeconds * sr));
     reset();
 }
 
@@ -80,11 +85,14 @@ void DimensionalFX::reset()
     ttW = 0; ttPhase = 0.0; ttFbL = ttFbR = 0.0f;
     phaser.reset();
     reverb.reset();
+    for (auto& f : fades) f = {};
+    ttClearPos = -1;
+    beatPos = panPhase = 0.0;
 }
 
 void DimensionalFX::process (juce::AudioBuffer<float>& buffer, const FxSettings& s)
 {
-    if (buffer.getNumChannels() < 2)
+    if (buffer.getNumChannels() < 2 || scratchSize == 0)
         return;
 
     auto* L = buffer.getWritePointer (0);
@@ -92,39 +100,159 @@ void DimensionalFX::process (juce::AudioBuffer<float>& buffer, const FxSettings&
     const int n = buffer.getNumSamples();
     const float dim = juce::jlimit (0.0f, 1.0f, s.dimension + (s.lsd ? 0.2f : 0.0f));
 
+    // Follow the song: stutter grid and Psycho-Panner phase from the host's
+    // beat position. Every pan rate is a multiple of 1/4 cycle per beat, so
+    // the phase is continuous across the bar lines where the rate changes.
+    if (s.hostPlaying)
+    {
+        const double sixteenth = sr * 60.0 / juce::jmax (20.0f, s.bpm) / 4.0;
+        const double q = s.hostPpq * 4.0;
+        sixteenthPos = (q - std::floor (q)) * sixteenth;
+        beatPos  = s.hostPpq;
+        panPhase = beatPos * panRate - std::floor (beatPos * panRate);
+    }
+
+    for (int done = 0; done < n; done += scratchSize)
+        processChunk (L + done, R + done, juce::jmin (scratchSize, n - done), s, dim);
+}
+
+bool DimensionalFX::wanted (int fx, const FxSettings& s) noexcept
+{
+    switch (fx)
+    {
+        case fxReality: return s.reality;
+        case fxZombie:  return s.zombie;
+        case fxFlanger: return s.flanger;
+        case fxStellar: return s.stellar;
+        case fxPsycho:  return s.psycho;
+        case fxTime:    return s.time;
+        case fxHole:    return s.hole;
+        default:        return false;
+    }
+}
+
+void DimensionalFX::processChunk (float* L, float* R, int n, const FxSettings& s, float dim)
+{
     processGlitch (L, R, n, s);
-    if (s.reality) processReality (L, R, n, s);
-    if (s.zombie)  processZombie  (L, R, n, 0.55f * dim);
-    if (s.flanger) processFlanger (L, R, n, 0.5f * dim);
 
-    if (s.stellar)
+    for (int fx = 0; fx < numFx; ++fx)
     {
-        phaser.setMix (0.6f * dim);
-        juce::dsp::AudioBlock<float> block (buffer);
-        phaser.process (juce::dsp::ProcessContextReplacing<float> (block));
-    }
+        auto& f = fades[(size_t) fx];
+        const bool want = wanted (fx, s);
 
-    if (s.psycho)  processPsycho (L, R, n, 0.85f * dim, s.bpm);
-    if (s.time)    processTimeTravel (L, R, n, 0.4f * dim, s.bpm);
-
-    if (s.hole)
-    {
-        juce::dsp::Reverb::Parameters p;
-        p.roomSize   = 0.97f;
-        p.damping    = 0.25f;
-        p.width      = 1.0f;
-        p.wetLevel   = 0.5f * dim;
-        p.dryLevel   = 1.0f - 0.3f * dim;
-        p.freezeMode = 0.0f;
-        if (! juce::approximatelyEqual (p.wetLevel, lastReverb.wetLevel)
-            || ! juce::approximatelyEqual (p.dryLevel, lastReverb.dryLevel))
+        if (fx == fxTime && ttClearPos >= 0)
         {
-            reverb.setParameters (p);
-            lastReverb = p;
+            advanceTimeTravelClear();
+            if (ttClearPos >= 0)
+                continue;               // still wiping: stays silent, fades in afterwards
         }
-        juce::dsp::AudioBlock<float> block (buffer);
-        reverb.process (juce::dsp::ProcessContextReplacing<float> (block));
+
+        if (! want && f.gain <= 0.0f)
+        {
+            if (f.dirty) { clearEffect (fx); f.dirty = false; }
+            continue;
+        }
+
+        const bool steady = want && f.gain >= 1.0f;
+        if (! steady)
+        {
+            std::copy (L, L + n, dryL.begin());
+            std::copy (R, R + n, dryR.begin());
+        }
+
+        runEffect (fx, L, R, n, s, dim);
+        f.dirty = true;
+
+        if (! steady)
+        {
+            float g = f.gain;
+            const float step = want ? fadeStep : -fadeStep;
+            for (int i = 0; i < n; ++i)
+            {
+                g = juce::jlimit (0.0f, 1.0f, g + step);
+                L[i] = dryL[(size_t) i] + (L[i] - dryL[(size_t) i]) * g;
+                R[i] = dryR[(size_t) i] + (R[i] - dryR[(size_t) i]) * g;
+            }
+            f.gain = g;
+
+            if (! want && g <= 0.0f)
+            {
+                clearEffect (fx);
+                f.dirty = false;
+            }
+        }
     }
+}
+
+void DimensionalFX::runEffect (int fx, float* L, float* R, int n, const FxSettings& s, float dim)
+{
+    float* chans[] { L, R };
+
+    switch (fx)
+    {
+        case fxReality: processReality (L, R, n, s); break;
+        case fxZombie:  processZombie  (L, R, n, 0.55f * dim); break;
+        case fxFlanger: processFlanger (L, R, n, 0.5f * dim); break;
+        case fxPsycho:  processPsycho  (L, R, n, 0.85f * dim, s.bpm, s.hostPlaying); break;
+        case fxTime:    processTimeTravel (L, R, n, 0.4f * dim, s.bpm); break;
+
+        case fxStellar:
+        {
+            phaser.setMix (0.6f * dim);
+            juce::dsp::AudioBlock<float> block (chans, 2, (size_t) n);
+            phaser.process (juce::dsp::ProcessContextReplacing<float> (block));
+            break;
+        }
+
+        case fxHole:
+        {
+            juce::dsp::Reverb::Parameters p;
+            p.roomSize   = 0.97f;
+            p.damping    = 0.25f;
+            p.width      = 1.0f;
+            p.wetLevel   = 0.5f * dim;
+            p.dryLevel   = 1.0f - 0.3f * dim;
+            p.freezeMode = 0.0f;
+            if (! juce::approximatelyEqual (p.wetLevel, lastReverb.wetLevel)
+                || ! juce::approximatelyEqual (p.dryLevel, lastReverb.dryLevel))
+            {
+                reverb.setParameters (p);
+                lastReverb = p;
+            }
+            juce::dsp::AudioBlock<float> block (chans, 2, (size_t) n);
+            reverb.process (juce::dsp::ProcessContextReplacing<float> (block));
+            break;
+        }
+
+        default: break;
+    }
+}
+
+void DimensionalFX::clearEffect (int fx)
+{
+    // Small memories are wiped at once. The Time Travel buffers hold about
+    // 4 MB, so they are wiped in steps over the next chunks instead.
+    switch (fx)
+    {
+        case fxReality: hilL.reset(); hilR.reset(); break;
+        case fxZombie:  chorusL.reset(); chorusR.reset(); break;
+        case fxFlanger: flangeL.reset(); flangeR.reset(); flangeFbL = flangeFbR = 0.0f; break;
+        case fxStellar: phaser.reset(); break;
+        case fxHole:    reverb.reset(); break;
+        case fxTime:    ttClearPos = 0; ttFbL = ttFbR = 0.0f; ttPhase = 0.0; break;
+        default: break;
+    }
+}
+
+void DimensionalFX::advanceTimeTravelClear()
+{
+    const size_t from = (size_t) ttClearPos;
+    const size_t to = juce::jmin (ttL.size(), from + (size_t) ttClearStep);
+    std::fill (ttL.begin() + (long) from, ttL.begin() + (long) to, 0.0f);
+    std::fill (ttR.begin() + (long) from, ttR.begin() + (long) to, 0.0f);
+    ttClearPos = to >= ttL.size() ? -1 : (int) to;
+    if (ttClearPos < 0)
+        ttW = 0;
 }
 
 //==============================================================================
@@ -264,7 +392,7 @@ void DimensionalFX::processFlanger (float* L, float* R, int n, float mix)
     }
 }
 
-void DimensionalFX::processPsycho (float* L, float* R, int n, float depth, float bpm)
+void DimensionalFX::processPsycho (float* L, float* R, int n, float depth, float bpm, bool synced)
 {
     static constexpr float rates[] { 0.25f, 0.5f, 1.0f, 1.5f, 2.0f, 3.0f };
     const double beatInc = (double) bpm / 60.0 / sr;
@@ -287,7 +415,7 @@ void DimensionalFX::processPsycho (float* L, float* R, int n, float depth, float
         L[i] *= 1.0f + (gl - 1.0f) * depth;
         R[i] *= 1.0f + (gr - 1.0f) * depth;
     }
-    if (beatPos > 4096.0) beatPos = std::fmod (beatPos, 4.0);
+    if (! synced && beatPos > 4096.0) beatPos = std::fmod (beatPos, 4.0);
 }
 
 void DimensionalFX::processTimeTravel (float* L, float* R, int n, float mix, float bpm)

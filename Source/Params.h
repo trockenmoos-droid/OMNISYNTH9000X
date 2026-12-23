@@ -25,7 +25,7 @@ namespace ids
     inline constexpr const char* density     = "density";     // unison voices per note (1..7)
     inline constexpr const char* brainwave   = "brainwave";   // LFO depth onto the filter
     inline constexpr const char* frequency   = "frequency";   // filter cutoff
-    inline constexpr const char* selfLoop    = "selfLoop";    // filter resonance (self-oscillates late)
+    inline constexpr const char* selfLoop    = "selfLoop";    // filter resonance (rings strongly, never self-oscillates)
 
     // Envelope
     inline constexpr const char* attack      = "attack";

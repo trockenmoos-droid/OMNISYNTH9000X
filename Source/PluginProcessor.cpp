@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "Presets.h"
+#include "SwitchParameter.h"
 
 using APVTS = juce::AudioProcessorValueTreeState;
 
@@ -19,7 +20,7 @@ APVTS::ParameterLayout OmniProcessor::createLayout()
     auto add01 = [&] (const char* id, const char* name, float def) { addFloat (id, name, { 0.0f, 1.0f }, def); };
     auto addBool = [&] (const char* id, const char* name, bool def)
     {
-        layout.add (std::make_unique<juce::AudioParameterBool> (PID { id, 1 }, name, def));
+        layout.add (std::make_unique<SwitchParameter> (PID { id, 1 }, name, def));
     };
     auto skewed = [] (float lo, float hi, float centre)
     {
@@ -65,7 +66,7 @@ APVTS::ParameterLayout OmniProcessor::createLayout()
         for (int t = 0; t < matrix::numTargets; ++t)
         {
             const auto name = juce::String (matrix::sourceNames[(size_t) s]) + " > " + matrix::targetNames[(size_t) t];
-            layout.add (std::make_unique<juce::AudioParameterBool> (PID { matrix::paramId (s, t), 1 }, name, false));
+            layout.add (std::make_unique<SwitchParameter> (PID { matrix::paramId (s, t), 1 }, name, false));
         }
 
     return layout;
@@ -76,9 +77,46 @@ OmniProcessor::OmniProcessor()
     : juce::AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "OMNISYNTH", createLayout())
 {
-    for (auto* param : getParameters())
-        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (param))
-            values[rp->getParameterID()] = apvts.getRawParameterValue (rp->getParameterID());
+    // Look every parameter up once, here, never on the audio thread.
+    prm.generator = apvts.getRawParameterValue (ids::generator);
+    prm.morph = apvts.getRawParameterValue (ids::morph);
+    prm.morphAuto = apvts.getRawParameterValue (ids::morphAuto);
+    prm.quantum = apvts.getRawParameterValue (ids::quantum);
+    prm.infinity = apvts.getRawParameterValue (ids::infinity);
+    prm.chaos = apvts.getRawParameterValue (ids::chaos);
+    prm.glitch = apvts.getRawParameterValue (ids::glitch);
+    prm.spread = apvts.getRawParameterValue (ids::spread);
+    prm.mojo = apvts.getRawParameterValue (ids::mojo);
+    prm.bpm = apvts.getRawParameterValue (ids::bpm);
+    prm.antiReality = apvts.getRawParameterValue (ids::antiReality);
+    prm.density = apvts.getRawParameterValue (ids::density);
+    prm.brainwave = apvts.getRawParameterValue (ids::brainwave);
+    prm.frequency = apvts.getRawParameterValue (ids::frequency);
+    prm.selfLoop = apvts.getRawParameterValue (ids::selfLoop);
+    prm.attack = apvts.getRawParameterValue (ids::attack);
+    prm.decay = apvts.getRawParameterValue (ids::decay);
+    prm.sustain = apvts.getRawParameterValue (ids::sustain);
+    prm.release = apvts.getRawParameterValue (ids::release);
+    prm.filterEnv = apvts.getRawParameterValue (ids::filterEnv);
+    prm.glide = apvts.getRawParameterValue (ids::glide);
+    prm.fxTime = apvts.getRawParameterValue (ids::fxTime);
+    prm.fxHole = apvts.getRawParameterValue (ids::fxHole);
+    prm.fxZombie = apvts.getRawParameterValue (ids::fxZombie);
+    prm.fxStellar = apvts.getRawParameterValue (ids::fxStellar);
+    prm.fxFlanger = apvts.getRawParameterValue (ids::fxFlanger);
+    prm.fxPsycho = apvts.getRawParameterValue (ids::fxPsycho);
+    prm.fxReality = apvts.getRawParameterValue (ids::fxReality);
+    prm.dimension = apvts.getRawParameterValue (ids::dimension);
+    prm.lsd = apvts.getRawParameterValue (ids::lsd);
+    prm.volume = apvts.getRawParameterValue (ids::volume);
+    prm.sync = apvts.getRawParameterValue (ids::sync);
+    for (auto* a : { prm.generator, prm.morph, prm.morphAuto, prm.quantum, prm.infinity, prm.chaos,
+                     prm.glitch, prm.spread, prm.mojo, prm.bpm, prm.antiReality, prm.density,
+                     prm.brainwave, prm.frequency, prm.selfLoop, prm.attack, prm.decay, prm.sustain,
+                     prm.release, prm.filterEnv, prm.glide, prm.fxTime, prm.fxHole, prm.fxZombie,
+                     prm.fxStellar, prm.fxFlanger, prm.fxPsycho, prm.fxReality, prm.dimension, prm.lsd,
+                     prm.volume, prm.sync })
+        jassertquiet (a != nullptr);
 
     for (int s = 0; s < matrix::numSources; ++s)
         for (int t = 0; t < matrix::numTargets; ++t)
@@ -103,33 +141,33 @@ void OmniProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     synth.setCurrentPlaybackSampleRate (sampleRate);
     fx.prepare (sampleRate, samplesPerBlock);
     gain.reset (sampleRate, 0.05);
-    gain.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (p (ids::volume)));
+    gain.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (v (prm.volume) + presetTrimDb.load()));
     dcXL = dcYL = dcXR = dcYR = 0.0f;
 }
 
 void OmniProcessor::gatherShared()
 {
     auto& s = shared;
-    s.generator   = (int) p (ids::generator);
-    s.morph       = p (ids::morph);
-    s.morphAuto   = p (ids::morphAuto) > 0.5f;
-    s.quantum     = p (ids::quantum);
-    s.infinity    = p (ids::infinity) > 0.5f;
-    s.chaos       = p (ids::chaos);
-    s.spread      = p (ids::spread);
-    s.mojo        = p (ids::mojo);
-    s.antiReality = p (ids::antiReality);
-    s.density     = (int) p (ids::density);
-    s.brainwave   = p (ids::brainwave);
-    s.frequency   = p (ids::frequency);
-    s.selfLoop    = p (ids::selfLoop);
-    s.attack      = p (ids::attack);
-    s.decay       = p (ids::decay);
-    s.sustain     = p (ids::sustain);
-    s.release     = p (ids::release);
-    s.filterEnv   = p (ids::filterEnv);
-    s.glide       = p (ids::glide);
-    s.lsd         = p (ids::lsd) > 0.5f;
+    s.generator   = (int) v (prm.generator);
+    s.morph       = v (prm.morph);
+    s.morphAuto   = v (prm.morphAuto) > 0.5f;
+    s.quantum     = v (prm.quantum);
+    s.infinity    = v (prm.infinity) > 0.5f;
+    s.chaos       = v (prm.chaos);
+    s.spread      = v (prm.spread);
+    s.mojo        = v (prm.mojo);
+    s.antiReality = v (prm.antiReality);
+    s.density     = (int) v (prm.density);
+    s.brainwave   = v (prm.brainwave);
+    s.frequency   = v (prm.frequency);
+    s.selfLoop    = v (prm.selfLoop);
+    s.attack      = v (prm.attack);
+    s.decay       = v (prm.decay);
+    s.sustain     = v (prm.sustain);
+    s.release     = v (prm.release);
+    s.filterEnv   = v (prm.filterEnv);
+    s.glide       = v (prm.glide);
+    s.lsd         = v (prm.lsd) > 0.5f;
     s.modWheel    = modWheel;
 
     for (int a = 0; a < matrix::numSources; ++a)
@@ -155,7 +193,7 @@ void OmniProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
     }
 
     // LSD: the whole instrument breathes on its own clock.
-    const bool lsd = p (ids::lsd) > 0.5f;
+    const bool lsd = v (prm.lsd) > 0.5f;
     lsdCounter += n;
     if (lsdCounter > (int) (sr * 1.3))
     {
@@ -169,9 +207,10 @@ void OmniProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
 
     // Tempo: the BPM knob, unless HOST SYNC is on and the host knows better.
     // While the host is playing, the LFOs also lock to its beat position.
-    float bpm = p (ids::bpm);
+    float bpm = v (prm.bpm);
     bool host = false;
-    if (p (ids::sync) > 0.5f)
+    hostPlaying = false;
+    if (v (prm.sync) > 0.5f)
         if (auto* ph = getPlayHead())
             if (const auto pos = ph->getPosition())
             {
@@ -182,6 +221,8 @@ void OmniProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
                 }
                 if (const auto ppq = pos->getPpqPosition(); host && ppq.hasValue() && pos->getIsPlaying())
                 {
+                    hostPpq = *ppq;
+                    hostPlaying = true;
                     lfoPhaseA = *ppq - std::floor (*ppq);
                     lfoPhaseB = *ppq / 4.0 - std::floor (*ppq / 4.0);
                 }
@@ -199,22 +240,25 @@ void OmniProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
     lfoPhaseAView.store (lfoPhaseA);
     lfoPhaseBView.store (lfoPhaseB);
 
-    fxSettings.time      = p (ids::fxTime)    > 0.5f;
-    fxSettings.hole      = p (ids::fxHole)    > 0.5f;
-    fxSettings.zombie    = p (ids::fxZombie)  > 0.5f;
-    fxSettings.stellar   = p (ids::fxStellar) > 0.5f;
-    fxSettings.flanger   = p (ids::fxFlanger) > 0.5f;
-    fxSettings.psycho    = p (ids::fxPsycho)  > 0.5f;
-    fxSettings.reality   = p (ids::fxReality) > 0.5f;
-    fxSettings.dimension = p (ids::dimension);
-    fxSettings.glitch    = p (ids::glitch);
+    fxSettings.time      = v (prm.fxTime)    > 0.5f;
+    fxSettings.hole      = v (prm.fxHole)    > 0.5f;
+    fxSettings.zombie    = v (prm.fxZombie)  > 0.5f;
+    fxSettings.stellar   = v (prm.fxStellar) > 0.5f;
+    fxSettings.flanger   = v (prm.fxFlanger) > 0.5f;
+    fxSettings.psycho    = v (prm.fxPsycho)  > 0.5f;
+    fxSettings.reality   = v (prm.fxReality) > 0.5f;
+    fxSettings.dimension = v (prm.dimension);
+    fxSettings.glitch    = v (prm.glitch);
     fxSettings.bpm       = effectiveBpm.load();
     fxSettings.lsd       = lsd;
     fxSettings.lsdShiftHz = lsd ? lsdShift : 0.0f;
+    fxSettings.hostPlaying = hostPlaying;       // stutter and Psycho-Panner follow the song grid
+    fxSettings.hostPpq     = hostPpq;
     fx.process (buffer, fxSettings);
 
     // Output: volume, DC blocker, and a soft ceiling for the neighbours' sake.
-    gain.setTargetValue (juce::Decibels::decibelsToGain (p (ids::volume)));
+    // The user's Volume plus the loaded preset's loudness match.
+    gain.setTargetValue (juce::Decibels::decibelsToGain (v (prm.volume) + presetTrimDb.load()));
     auto* L = buffer.getWritePointer (0);
     auto* R = buffer.getWritePointer (1);
     int w = scopeWrite.load();
@@ -259,12 +303,13 @@ double OmniProcessor::jupiterAlignment (juce::Time when)
 
 juce::String OmniProcessor::runCatAI()
 {
-    catHistory.push_back ({ apvts.copyState(), currentProgram, statusText, catPatch });
+    catHistory.push_back ({ apvts.copyState(), currentProgram, statusText, catPatch, presetTrimDb.load() });
     if (catHistory.size() > 32)
         catHistory.erase (catHistory.begin());
 
     statusText = presets::catAI (apvts, catRng);
     catPatch = true;
+    presetTrimDb = 0.0f;
     presetChangeCount.fetch_add (1);
     return statusText;
 }
@@ -279,6 +324,7 @@ void OmniProcessor::badCat()
     currentProgram = u.program;
     statusText = u.status;
     catPatch = u.wasCat;
+    presetTrimDb = u.trimDb;
     presetChangeCount.fetch_add (1);
 }
 
@@ -291,7 +337,7 @@ void OmniProcessor::setCurrentProgram (int index)
     currentProgram = index;
     catPatch = false;
     catHistory.clear();
-    presets::apply (apvts, index);
+    presetTrimDb = presets::apply (apvts, index);
     statusText = presets::all()[(size_t) index].name;
     presetChangeCount.fetch_add (1);
 }
@@ -307,6 +353,10 @@ void OmniProcessor::getStateInformation (juce::MemoryBlock& destData)
     auto state = apvts.copyState();
     state.setProperty ("currentProgram", currentProgram, nullptr);
     state.setProperty ("editorScale", editorScale, nullptr);
+    state.setProperty ("presetTrimDb", presetTrimDb.load(), nullptr);
+    state.setProperty ("catPatch", catPatch, nullptr);
+    if (catPatch)
+        state.setProperty ("catThought", statusText, nullptr);
     if (auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
 }
@@ -320,7 +370,10 @@ void OmniProcessor::setStateInformation (const void* data, int sizeInBytes)
     apvts.replaceState (tree);
     currentProgram = (int) tree.getProperty ("currentProgram", 0);
     editorScale = juce::jlimit (0.7, 1.5, (double) tree.getProperty ("editorScale", 1.0));
-    statusText = getProgramName (currentProgram);
+    presetTrimDb = juce::jlimit (-12.0f, 12.0f, (float) tree.getProperty ("presetTrimDb", 0.0f));
+    catPatch = (bool) tree.getProperty ("catPatch", false);
+    statusText = catPatch ? tree.getProperty ("catThought", "CAT AI").toString() : getProgramName (currentProgram);
+    catHistory.clear();
     presetChangeCount.fetch_add (1);
 }
 
